@@ -1,0 +1,4152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人成长记录 - 可编辑版</title>
+    <!-- ECharts 5 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- jsPDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- html-docx-js for Word export -->
+    <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js"></script>
+    <style>
+        /* 基础样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        /* 首页 */
+        #home-page {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a56db, #3b82f6);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+            max-width: 500px;
+        }
+        
+        .btn {
+            background: white;
+            color: #1a56db;
+            font-weight: bold;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .btn:hover {
+            background: #f8fafc;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        
+        /* 导航页 */
+        #nav-page {
+            min-height: 100vh;
+            padding: 20px;
+            display: none;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        /* 编辑区域 */
+        .edit-section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .edit-title {
+            color: #1a56db;
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .edit-title::before {
+            content: '✏️';
+        }
+        
+        .edit-form {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        
+        @media (min-width: 768px) {
+            .edit-form {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .form-label {
+            color: #4b5563;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        
+        .form-input {
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #1a56db;
+            box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.1);
+        }
+        
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+            font-family: inherit;
+        }
+        
+        .form-select {
+            appearance: none;
+            background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%234b5563"><path d="M7 10l5 5 5-5z"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 20px;
+            padding-right: 40px;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            grid-column: 1 / -1;
+        }
+        
+        .btn-save {
+            background: #1a56db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+        
+        .btn-save:hover {
+            background: #1e40af;
+            transform: translateY(-2px);
+        }
+        
+        .btn-cancel {
+            background: #f3f4f6;
+            color: #6b7280;
+            border: 2px solid #e5e7eb;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+        
+        .btn-cancel:hover {
+            background: #e5e7eb;
+        }
+        
+        .cleanup-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn-cleanup {
+            background-color: #f59e0b;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            flex: 1;
+        }
+        
+        .btn-cleanup:hover {
+            background-color: #d97706;
+        }
+        
+        .btn-cleanup-danger {
+            background-color: #dc2626;
+        }
+        
+        .btn-cleanup-danger:hover {
+            background-color: #b91c1c;
+        }
+        
+        .form-hint {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 5px;
+            margin-bottom: 0;
+        }
+        
+        /* 照片预览样式 */
+        .photo-preview-item {
+            position: relative;
+            display: inline-block;
+            margin: 8px;
+            vertical-align: top;
+            width: 110px;
+        }
+        
+        .preview-delete-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 24px;
+            height: 24px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            padding: 0;
+            z-index: 10;
+            transition: all 0.2s;
+        }
+        
+        .preview-delete-btn:hover {
+            background: #dc2626;
+            transform: scale(1.1);
+        }
+        
+        .preview-file-name {
+            font-size: 0.8rem;
+            color: #374151;
+            margin-top: 4px;
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 100%;
+        }
+        
+        .preview-file-size {
+            font-size: 0.75rem;
+            color: #6b7280;
+            text-align: center;
+            margin-top: 2px;
+        }
+        
+        .preview-stats {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f9fafb;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .preview-stats div {
+            margin-bottom: 5px;
+        }
+        
+        .preview-stats div:last-child {
+            margin-bottom: 0;
+        }
+        
+        /* 个人信息显示区域 */
+        .header {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .avatar-container {
+            position: relative;
+            margin-right: 20px;
+            flex-shrink: 0;
+        }
+        
+        .avatar {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #1a56db, #3b82f6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 48px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .avatar:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .avatar-upload-hint {
+            position: absolute;
+            bottom: -25px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 13px;
+            color: #6b7280;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .avatar-container:hover .avatar-upload-hint {
+            opacity: 1;
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .user-info h2 {
+            color: #1a56db;
+            margin-bottom: 8px;
+            font-size: 1.8rem;
+        }
+        
+        .user-info p {
+            color: #666;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        
+        .user-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px 16px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #e5e7eb;
+        }
+        
+        .detail-item {
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        
+        .detail-label {
+            color: #6b7280;
+            font-weight: 500;
+            margin-right: 6px;
+            min-width: 70px;
+        }
+        
+        .detail-value {
+            color: #374151;
+            font-weight: 400;
+        }
+        
+        .edit-btn {
+            background: #f3f4f6;
+            color: #4b5563;
+            border: 2px solid #e5e7eb;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            align-self: flex-start;
+        }
+        
+        .edit-btn:hover {
+            background: #e5e7eb;
+            color: #374151;
+        }
+        
+        /* 统计卡片 */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        @media (min-width: 768px) {
+            .stats {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #1a56db;
+            margin-bottom: 8px;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.95rem;
+        }
+        
+        /* 功能模块 */
+        .features {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        @media (min-width: 768px) {
+            .features {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            .features {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        .feature-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            font-size: 32px;
+        }
+        
+        .icon-1 { background: #dbeafe; color: #1a56db; }
+        .icon-2 { background: #d1fae5; color: #059669; }
+        .icon-3 { background: #f3e8ff; color: #7c3aed; }
+        .icon-4 { background: #fef3c7; color: #d97706; }
+        .icon-5 { background: #fee2e2; color: #dc2626; }
+        .icon-6 { background: #ffedd5; color: #ea580c; }
+        
+        .feature-card h3 {
+            color: #1a56db;
+            margin-bottom: 12px;
+            font-size: 1.3rem;
+        }
+        
+        .feature-card p {
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        .feature-actions {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .btn-edit {
+            background: #1a56db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+        
+        .btn-edit:hover {
+            background: #1e40af;
+            transform: translateY(-2px);
+        }
+        
+        .btn-view {
+            background: #f3f4f6;
+            color: #4b5563;
+            border: 2px solid #e5e7eb;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+        
+        .btn-view:hover {
+            background: #e5e7eb;
+        }
+        
+        /* 模态框 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+        
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transform: translateY(30px);
+            transition: transform 0.3s;
+        }
+        
+        .modal.show .modal-content {
+            transform: translateY(0);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        .modal-title {
+            color: #1a56db;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #6b7280;
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .modal-close:hover {
+            background: #f3f4f6;
+        }
+        
+        /* 页脚 */
+        .footer {
+            background: #1e293b;
+            color: white;
+            text-align: center;
+            padding: 30px;
+            border-radius: 12px;
+            margin-top: 40px;
+        }
+        
+        .footer p {
+            margin: 10px 0;
+            opacity: 0.9;
+        }
+        
+        /* 工具类 */
+        .show {
+            display: flex !important;
+        }
+        
+        .show-block {
+            display: block !important;
+        }
+        
+        .hide {
+            display: none !important;
+        }
+        
+        /* 加载指示器 */
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e5e7eb;
+            border-top-color: #1a56db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* 通知消息 */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            border-left: 4px solid #1a56db;
+            transform: translateX(400px);
+            transition: transform 0.4s;
+            z-index: 1001;
+            max-width: 300px;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            border-left-color: #10b981;
+        }
+        
+        .notification.error {
+            border-left-color: #ef4444;
+        }
+        
+        .notification-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .notification-icon {
+            font-size: 24px;
+        }
+        
+        .notification.success .notification-icon {
+            color: #10b981;
+        }
+        
+        .notification.error .notification-icon {
+            color: #ef4444;
+        }
+        
+        .notification-text {
+            flex: 1;
+        }
+        
+        .notification-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        
+        .notification-message {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        
+        /* 六个板块的卡片样式 */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+            font-size: 14px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 2px dashed #d1d5db;
+        }
+        
+        /* 旅程记录卡片 */
+        .journey-card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .clickable-card {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .clickable-card:hover {
+            background: #f8fafc;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .journey-city {
+            font-weight: bold;
+            font-size: 16px;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+        
+        .journey-date {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+        
+        .journey-story {
+            font-size: 14px;
+            color: #4b5563;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+        
+        .journey-rating {
+            color: #f59e0b;
+            font-size: 14px;
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            justify-content: flex-end;
+        }
+        
+        .btn-edit-small {
+            padding: 4px 12px;
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-edit-small:hover {
+            background-color: #2563eb;
+        }
+        
+        .btn-delete-small {
+            padding: 4px 12px;
+            background-color: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-delete-small:hover {
+            background-color: #dc2626;
+        }
+        
+        .export-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .btn-export {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+        
+        .btn-export:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .btn-json {
+            background-color: #10b981;
+            color: white;
+        }
+        
+        .btn-json:hover {
+            background-color: #059669;
+        }
+        
+        .btn-pdf {
+            background-color: #ef4444;
+            color: white;
+        }
+        
+        .btn-pdf:hover {
+            background-color: #dc2626;
+        }
+        
+        .btn-txt {
+            background-color: #8b5cf6;
+            color: white;
+        }
+        
+        .btn-txt:hover {
+            background-color: #7c3aed;
+        }
+        
+        /* 照片卡片 */
+        .photo-card {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 12px;
+        }
+        
+        .photo-thumbnail {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+        }
+        
+        .photo-name {
+            padding: 8px;
+            font-size: 12px;
+            color: #4b5563;
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        /* 读书笔记卡片 */
+        .book-card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid #10b981;
+        }
+        
+        .book-title {
+            font-weight: bold;
+            font-size: 16px;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+        
+        .book-author {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+        
+        .book-date {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+        
+        .book-rating {
+            color: #f59e0b;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .book-note {
+            font-size: 14px;
+            color: #4b5563;
+            line-height: 1.4;
+        }
+        
+        /* 兴趣爱好卡片 */
+        .hobby-card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid #8b5cf6;
+        }
+        
+        .hobby-name {
+            font-weight: bold;
+            font-size: 16px;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+        
+        .hobby-type {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+        
+        .hobby-date {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+        
+        .hobby-description {
+            font-size: 14px;
+            color: #4b5563;
+            line-height: 1.4;
+        }
+        
+        /* 美食打卡卡片 */
+        .food-card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid #ef4444;
+        }
+        
+        .food-name {
+            font-weight: bold;
+            font-size: 16px;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+        
+        .food-location {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+        
+        .food-date {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+        
+        .food-rating {
+            color: #f59e0b;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .food-review {
+            font-size: 14px;
+            color: #4b5563;
+            line-height: 1.4;
+        }
+        
+        /* 个人信息详情样式 */
+        .profile-details-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto 20px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .profile-details-title {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 16px;
+        }
+        
+        .profile-details-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .detail-section {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .detail-section h4 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 12px;
+        }
+        
+        .detail-item {
+            display: flex;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+        
+        .detail-label {
+            font-weight: 500;
+            color: #6b7280;
+            min-width: 80px;
+        }
+        
+        .detail-value {
+            color: #111827;
+            font-weight: 500;
+        }
+        
+        .memo-content {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            min-height: 60px;
+            line-height: 1.5;
+            color: #374151;
+        }
+        
+        /* 中国地图样式 */
+        .china-map-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto 20px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .china-map-title {
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 16px;
+        }
+        
+        .text-china-map {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .province-item {
+            padding: 8px 4px;
+            text-align: center;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+        
+        .province-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .province-item.visited {
+            background-color: #10b981;
+            color: white;
+            border-color: #059669;
+        }
+        
+        .province-item.not-visited {
+            background-color: #dbeafe;
+            color: #1e40af;
+            border-color: #93c5fd;
+        }
+        
+        .china-map {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: #f8fafc;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #e5e7eb;
+        }
+        
+        .map-province {
+            position: absolute;
+            background: #dbeafe;
+            border: 1px solid #93c5fd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #1e40af;
+            font-weight: bold;
+        }
+        
+        .map-province:hover {
+            background: #bfdbfe;
+            transform: scale(1.05);
+            z-index: 10;
+        }
+        
+        .map-province.visited {
+            background: #10b981;
+            border-color: #059669;
+            color: white;
+        }
+        
+        .map-province-label {
+            position: absolute;
+            font-size: 10px;
+            color: #374151;
+            pointer-events: none;
+            text-align: center;
+            width: 100%;
+        }
+        
+        .map-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 16px;
+            font-size: 12px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+        
+        .legend-color.visited {
+            background: #10b981;
+        }
+        
+        .legend-color.not-visited {
+            background: #dbeafe;
+        }
+        
+        /* 六个板块的容器样式 */
+        .journeys-container,
+        .photos-container,
+        .books-container,
+        .hobbies-container,
+        .foods-container {
+            margin-top: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 8px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .journeys-container.hide,
+        .photos-container.hide,
+        .books-container.hide,
+        .hobbies-container.hide,
+        .foods-container.hide,
+        .china-map-container.hide {
+            display: none;
+        }
+        
+        /* 照片上传 */
+        .photo-upload {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            background: #f9fafb;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        
+        .photo-upload:hover {
+            border-color: #1a56db;
+            background: #f0f9ff;
+        }
+        
+        .upload-icon {
+            font-size: 40px;
+            color: #9ca3af;
+            margin-bottom: 10px;
+        }
+        
+        .upload-text {
+            color: #6b7280;
+        }
+        
+        /* 地图容器 */
+        .map-container {
+            height: 300px;
+            background: #f3f4f6;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+        }
+        
+        /* 笔记卡片 */
+        .note-item {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .note-title {
+            font-weight: 700;
+            color: #1a56db;
+            margin-bottom: 8px;
+        }
+        
+        .note-content {
+            color: #4b5563;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        
+        .note-rating {
+            color: #f59e0b;
+        }
+        
+        /* 作品展示 */
+        .work-item {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .work-title {
+            font-weight: 700;
+            color: #1a56db;
+            margin-bottom: 8px;
+        }
+        
+        .work-description {
+            color: #4b5563;
+            line-height: 1.6;
+        }
+        
+        /* 美食打卡 */
+        .food-item {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .food-name {
+            font-weight: 700;
+            color: #ea580c;
+            margin-bottom: 8px;
+        }
+        
+        .food-location {
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+        
+        .food-rating {
+            color: #f59e0b;
+            margin-bottom: 8px;
+        }
+        
+        .food-review {
+            color: #4b5563;
+            line-height: 1.6;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <!-- 加载指示器 -->
+    <div id="loading" class="hide">
+        <div class="spinner"></div>
+    </div>
+    
+    <!-- 通知消息 -->
+    <div id="notification" class="notification hide">
+        <div class="notification-content">
+            <div class="notification-icon">✓</div>
+            <div class="notification-text">
+                <div class="notification-title">操作成功</div>
+                <div class="notification-message">数据已保存</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 首页 -->
+    <div id="home-page" class="show">
+        <h1 class="title">个人成长记录</h1>
+        <p class="subtitle">记录生活，分享成长，探索世界的美好</p>
+        <button id="enter-btn" class="btn">进入网站</button>
+        <p style="margin-top: 20px; font-size: 0.9rem; opacity: 0.8;">
+            全功能可编辑 · 本地数据存储 · 响应式设计
+        </p>
+        <p style="margin-top: 10px; font-size: 0.8rem; opacity: 0.6;">
+            版本: 可编辑版 - 所有信息均可修改
+        </p>
+    </div>
+    
+    <!-- 导航页 -->
+    <div id="nav-page" class="hide">
+        <div class="container">
+            <!-- 个人信息显示 -->
+            <div class="header">
+                <div class="avatar-container">
+                    <div class="avatar" id="avatar-display" onclick="openAvatarUpload()">👤</div>
+                    <div class="avatar-upload-hint">点击更换头像</div>
+                    <!-- 隐藏的文件上传输入 -->
+                    <input type="file" id="avatar-upload-input" accept="image/*" style="display: none;" onchange="handleAvatarUpload(event)">
+                </div>
+                <div class="user-info">
+                    <h2 id="user-name-display">成长旅行者</h2>
+                    <p id="user-signature-display">记录生活，分享成长，探索世界的美好</p>
+                    <div class="user-details">
+                        <div class="detail-item">
+                            <span class="detail-label">出生年月：</span>
+                            <span id="user-birthday-display">未设置</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">所在城市：</span>
+                            <span id="user-city-display">未设置</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">心情：</span>
+                            <span id="user-mood-display">😊 开心</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">状态：</span>
+                            <span id="user-status-display">在线</span>
+                        </div>
+                    </div>
+                </div>
+                <button class="edit-btn" id="edit-profile-btn">编辑个人信息</button>
+            </div>
+            
+            <!-- 个人信息编辑区域（默认隐藏） -->
+            <div id="profile-edit-section" class="edit-section hide">
+                <h2 class="edit-title">编辑个人信息</h2>
+                <div class="edit-form">
+                    <div class="form-group">
+                        <label class="form-label">头像选择</label>
+                        <select id="avatar-select" class="form-input form-select">
+                            <option value="👤">默认头像 (👤)</option>
+                            <option value="😊">笑脸 (😊)</option>
+                            <option value="😎">墨镜 (😎)</option>
+                            <option value="🤩">星星眼 (🤩)</option>
+                            <option value="🧑‍💻">程序员 (🧑‍💻)</option>
+                            <option value="👨‍🎓">毕业生 (👨‍🎓)</option>
+                            <option value="🧑‍🎨">艺术家 (🧑‍🎨)</option>
+                            <option value="🧑‍🚀">宇航员 (🧑‍🚀)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">昵称</label>
+                        <input type="text" id="nickname-input" class="form-input" placeholder="请输入您的昵称" maxlength="20">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">出生年月</label>
+                        <input type="date" id="birthday-input" class="form-input">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">所在城市</label>
+                        <input type="text" id="city-input" class="form-input" placeholder="请输入您所在的城市" maxlength="20">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">个性签名</label>
+                        <textarea id="signature-input" class="form-input form-textarea" placeholder="分享您的生活态度或座右铭" maxlength="100"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">主题颜色</label>
+                        <select id="theme-select" class="form-input form-select">
+                            <option value="blue">蓝色主题</option>
+                            <option value="green">绿色主题</option>
+                            <option value="purple">紫色主题</option>
+                            <option value="orange">橙色主题</option>
+                            <option value="red">红色主题</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">今日心情</label>
+                        <select id="mood-select" class="form-input form-select">
+                            <option value="😊 开心">😊 开心</option>
+                            <option value="😄 兴奋">😄 兴奋</option>
+                            <option value="😌 平静">😌 平静</option>
+                            <option value="😔 忧郁">😔 忧郁</option>
+                            <option value="😴 疲惫">😴 疲惫</option>
+                            <option value="🤔 思考">🤔 思考</option>
+                            <option value="😎 自信">😎 自信</option>
+                            <option value="🥰 幸福">🥰 幸福</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">在线状态</label>
+                        <select id="status-select" class="form-input form-select">
+                            <option value="在线">在线</option>
+                            <option value="忙碌">忙碌</option>
+                            <option value="离开">离开</option>
+                            <option value="隐身">隐身</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">个人备忘录</label>
+                        <textarea id="memo-input" class="form-input form-textarea" placeholder="记录重要事项、想法或计划..." maxlength="500" rows="4"></textarea>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button id="save-profile-btn" class="btn-save">保存个人信息</button>
+                        <button id="cancel-profile-btn" class="btn-cancel">取消</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 统计卡片 -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-cities">0</div>
+                    <div class="stat-label">打卡城市</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-photos">0</div>
+                    <div class="stat-label">照片数量</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-books">0</div>
+                    <div class="stat-label">读完书籍</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-food">0</div>
+                    <div class="stat-label">美食打卡</div>
+                </div>
+            </div>
+            
+            <!-- 功能模块 -->
+            <div class="features">
+                
+                <!-- 旅程 -->
+                <div class="feature-card">
+                    <div class="feature-icon icon-2">🗺️</div>
+                    <h3>旅程记录</h3>
+                    <p>记录旅行足迹，中国地图打卡，分享旅行故事和见闻</p>
+                    <div class="feature-actions">
+                        <button class="btn-edit" onclick="openModal('journey-modal')">添加旅程</button>
+                        <button class="btn-view" onclick="showChinaMap()">查看地图</button>
+                    </div>
+                    <!-- 中国地图容器 -->
+                    <div id="china-map-container" class="china-map-container hide">
+                        <div class="china-map-title">中国地图打卡</div>
+                        <div id="text-china-map" class="text-china-map">
+                            <!-- 文字地图将通过JavaScript动态生成 -->
+                        </div>
+                        <div class="map-legend">
+                            <div class="legend-item">
+                                <div class="legend-color visited"></div>
+                                <span>已打卡</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color not-visited"></div>
+                                <span>未打卡</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 旅程记录列表 -->
+                    <div id="journeys-container" class="journeys-container hide">
+                        <!-- 旅程记录将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                
+                <!-- 相册 -->
+                <div class="feature-card">
+                    <div class="feature-icon icon-3">📷</div>
+                    <h3>相册管理</h3>
+                    <p>照片瀑布流展示，上传和管理照片，记录美好瞬间</p>
+                    <div class="feature-actions">
+                        <button class="btn-edit" onclick="openModal('gallery-modal')">上传照片</button>
+                        <button class="btn-view" onclick="togglePhotosDisplay()">浏览相册</button>
+                    </div>
+                    <!-- 照片展示 -->
+                    <div id="photos-container" class="photos-container hide">
+                        <!-- 照片将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                
+                <!-- 读书 -->
+                <div class="feature-card">
+                    <div class="feature-icon icon-4">📚</div>
+                    <h3>读书笔记</h3>
+                    <p>记录阅读书籍，写读书笔记，评分和分享阅读感悟</p>
+                    <div class="feature-actions">
+                        <button class="btn-edit" onclick="openModal('reading-modal')">添加笔记</button>
+                        <button class="btn-view" onclick="toggleBooksDisplay()">查看笔记</button>
+                    </div>
+                    <!-- 读书笔记展示 -->
+                    <div id="books-container" class="books-container hide">
+                        <!-- 读书笔记将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                
+                <!-- 兴趣爱好 -->
+                <div class="feature-card">
+                    <div class="feature-icon icon-5">⭐</div>
+                    <h3>兴趣爱好</h3>
+                    <p>展示个人作品，分享兴趣爱好，记录技能成长历程</p>
+                    <div class="feature-actions">
+                        <button class="btn-edit" onclick="openModal('hobbies-modal')">添加作品</button>
+                        <button class="btn-view" onclick="toggleHobbiesDisplay()">查看作品</button>
+                    </div>
+                    <!-- 兴趣爱好展示 -->
+                    <div id="hobbies-container" class="hobbies-container hide">
+                        <!-- 兴趣爱好作品将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                
+                <!-- 美食打卡 -->
+                <div class="feature-card">
+                    <div class="feature-icon icon-6">🍽️</div>
+                    <h3>美食打卡</h3>
+                    <p>记录美食体验，餐厅评价，分享味蕾记忆和推荐</p>
+                    <div class="feature-actions">
+                        <button class="btn-edit" onclick="openModal('food-modal')">添加打卡</button>
+                        <button class="btn-view" onclick="toggleFoodsDisplay()">查看记录</button>
+                    </div>
+                    <!-- 美食打卡展示 -->
+                    <div id="foods-container" class="foods-container hide">
+                        <!-- 美食打卡将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 数据管理 -->
+            <div class="edit-section">
+                <h2 class="edit-title">数据管理</h2>
+                <div class="edit-form">
+                    <div class="form-group">
+                        <label class="form-label">导出数据</label>
+                        <div class="export-options">
+                            <button id="export-json-btn" class="btn-export btn-json">导出为JSON</button>
+                            <button id="export-pdf-btn" class="btn-export btn-pdf">导出为PDF</button>
+                            <button id="export-txt-btn" class="btn-export btn-txt">导出为记事本</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">导入数据</label>
+                        <input type="file" id="import-data-input" class="form-input" accept=".json">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">数据清理</label>
+                        <div class="cleanup-options">
+                            <button id="cleanup-photos-btn" class="btn-cleanup">清理旧照片</button>
+                            <button id="cleanup-all-btn" class="btn-cleanup btn-cleanup-danger">清理所有数据</button>
+                        </div>
+                        <p class="form-hint">清理旧照片：保留最近10张，删除其他照片</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 返回首页 -->
+            <div style="text-align: center; margin: 30px 0;">
+                <button id="back-home-btn" class="btn" style="background: #6b7280; color: white; padding: 15px 40px;">返回首页</button>
+            </div>
+            
+            <!-- 页脚 -->
+            <div class="footer">
+                <p>© 2024 个人成长记录 · 保留所有权利</p>
+                <p>全功能可编辑 · 数据存储在本地 · 无需服务器</p>
+                <p style="font-size: 0.9rem; margin-top: 10px;">
+                    提示：所有数据存储在浏览器本地，建议定期备份
+                </p>
+                <p style="font-size: 0.8rem; margin-top: 5px; opacity: 0.6;">
+                    版本: 可编辑版 - 支持所有信息修改
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 模态框：我的信息 -->
+    <div id="profile-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">我的信息</h3>
+                <button class="modal-close" onclick="closeModal('profile-modal')">×</button>
+            </div>
+            <div class="edit-form">
+                <div class="form-group">
+                    <label class="form-label">当前头像</label>
+                    <div style="font-size: 48px; text-align: center;" id="modal-avatar-display">👤</div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">昵称</label>
+                    <input type="text" id="modal-nickname-input" class="form-input" placeholder="请输入昵称">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">个性签名</label>
+                    <textarea id="modal-signature-input" class="form-input form-textarea" placeholder="请输入个性签名"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">今日心情</label>
+                    <select id="modal-mood-select" class="form-input">
+                        <option value="😊 开心">😊 开心</option>
+                        <option value="😄 兴奋">😄 兴奋</option>
+                        <option value="😌 平静">😌 平静</option>
+                        <option value="😔 忧郁">😔 忧郁</option>
+                        <option value="😴 疲惫">😴 疲惫</option>
+                        <option value="🤔 思考">🤔 思考</option>
+                        <option value="😎 自信">😎 自信</option>
+                        <option value="🥰 幸福">🥰 幸福</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">在线状态</label>
+                    <select id="modal-status-select" class="form-input">
+                        <option value="在线">在线</option>
+                        <option value="忙碌">忙碌</option>
+                        <option value="离开">离开</option>
+                        <option value="隐身">隐身</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">个人备忘录</label>
+                    <textarea id="modal-memo-input" class="form-input form-textarea" placeholder="记录重要事项、想法或计划..." rows="4"></textarea>
+                </div>
+                
+                <div class="form-actions">
+                    <button class="btn-save" onclick="saveProfileFromModal()">保存</button>
+                    <button class="btn-cancel" onclick="closeModal('profile-modal')">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 模态框：旅程记录 -->
+    <div id="journey-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">添加旅程记录</h3>
+                <button class="modal-close" onclick="closeModal('journey-modal')">×</button>
+            </div>
+            <div class="edit-form">
+                <div class="form-group">
+                    <label class="form-label">城市名称</label>
+                    <input type="text" id="journey-city-input" class="form-input" placeholder="例如：北京">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">旅行时间</label>
+                    <input type="date" id="journey-date-input" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">旅行故事</label>
+                    <textarea id="journey-story-input" class="form-input form-textarea" placeholder="分享您的旅行见闻和感受"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">评分</label>
+                    <select id="journey-rating-input" class="form-input form-select">
+                        <option value="5">★★★★★ (非常推荐)</option>
+                        <option value="4">★★★★☆ (推荐)</option>
+                        <option value="3">★★★☆☆ (一般)</option>
+                        <option value="2">★★☆☆☆ (不推荐)</option>
+                        <option value="1">★☆☆☆☆ (很差)</option>
+                    </select>
+                </div>
+                
+                <div class="form-actions">
+                    <button class="btn-save" onclick="addJourney()">添加旅程</button>
+                    <button class="btn-cancel" onclick="closeModal('journey-modal')">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 模态框：相册管理 -->
+    <div id="gallery-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">相册管理</h3>
+                <button class="modal-close" onclick="closeModal('gallery-modal')">×</button>
+            </div>
+            
+            <div class="photo-upload" onclick="document.getElementById('photo-upload-input').click()">
+                <div class="upload-icon">📷</div>
+                <div class="upload-text">点击上传照片或拖拽文件到这里</div>
+            </div>
+            <input type="file" id="photo-upload-input" accept="image/*" multiple style="display: none;">
+            
+            <div id="photo-preview" style="margin-top: 20px;">
+                <!-- 照片预览区域 -->
+            </div>
+            
+            <div class="form-actions" style="margin-top: 20px;">
+                <button class="btn-save" onclick="uploadPhotos()">上传照片</button>
+                <button class="btn-cancel" onclick="closeModal('gallery-modal')">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 模态框：读书笔记 -->
+    <div id="reading-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">添加读书笔记</h3>
+                <button class="modal-close" onclick="closeModal('reading-modal')">×</button>
+            </div>
+            <div class="edit-form">
+                <div class="form-group">
+                    <label class="form-label">书籍名称</label>
+                    <input type="text" id="book-name-input" class="form-input" placeholder="例如：《活着》">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">作者</label>
+                    <input type="text" id="book-author-input" class="form-input" placeholder="例如：余华">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">阅读时间</label>
+                    <input type="date" id="book-date-input" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">读书笔记</label>
+                    <textarea id="book-note-input" class="form-input form-textarea" placeholder="记录您的阅读感悟和笔记"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">评分</label>
+                    <select id="book-rating-input" class="form-input form-select">
+                        <option value="5">★★★★★ (非常推荐)</option>
+                        <option value="4">★★★★☆ (推荐)</option>
+                        <option value="3">★★★☆☆ (一般)</option>
+                        <option value="2">★★☆☆☆ (不推荐)</option>
+                        <option value="1">★☆☆☆☆ (很差)</option>
+                    </select>
+                </div>
+                
+                <div class="form-actions">
+                    <button class="btn-save" onclick="addBookNote()">添加笔记</button>
+                    <button class="btn-cancel" onclick="closeModal('reading-modal')">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 模态框：兴趣爱好 -->
+    <div id="hobbies-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">添加兴趣爱好作品</h3>
+                <button class="modal-close" onclick="closeModal('hobbies-modal')">×</button>
+            </div>
+            <div class="edit-form">
+                <div class="form-group">
+                    <label class="form-label">作品名称</label>
+                    <input type="text" id="work-name-input" class="form-input" placeholder="例如：我的摄影作品">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">作品类型</label>
+                    <select id="work-type-input" class="form-input form-select">
+                        <option value="photography">摄影</option>
+                        <option value="painting">绘画</option>
+                        <option value="writing">写作</option>
+                        <option value="music">音乐</option>
+                        <option value="programming">编程</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">作品描述</label>
+                    <textarea id="work-description-input" class="form-input form-textarea" placeholder="描述您的作品和创作过程"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">完成时间</label>
+                    <input type="date" id="work-date-input" class="form-input">
+                </div>
+                
+                <div class="form-actions">
+                    <button class="btn-save" onclick="addHobbyWork()">添加作品</button>
+                    <button class="btn-cancel" onclick="closeModal('hobbies-modal')">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 模态框：美食打卡 -->
+    <div id="food-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">添加美食打卡</h3>
+                <button class="modal-close" onclick="closeModal('food-modal')">×</button>
+            </div>
+            <div class="edit-form">
+                <div class="form-group">
+                    <label class="form-label">美食名称</label>
+                    <input type="text" id="food-name-input" class="form-input" placeholder="例如：北京烤鸭">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">餐厅/地点</label>
+                    <input type="text" id="food-location-input" class="form-input" placeholder="例如：全聚德烤鸭店">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">品尝时间</label>
+                    <input type="date" id="food-date-input" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">口味评价</label>
+                    <textarea id="food-review-input" class="form-input form-textarea" placeholder="分享您的味蕾体验"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">评分</label>
+                    <select id="food-rating-input" class="form-input form-select">
+                        <option value="5">★★★★★ (非常美味)</option>
+                        <option value="4">★★★★☆ (好吃)</option>
+                        <option value="3">★★★☆☆ (一般)</option>
+                        <option value="2">★★☆☆☆ (不好吃)</option>
+                        <option value="1">★☆☆☆☆ (难吃)</option>
+                    </select>
+                </div>
+                
+                <div class="form-actions">
+                    <button class="btn-save" onclick="addFoodRecord()">添加打卡</button>
+                    <button class="btn-cancel" onclick="closeModal('food-modal')">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // === 个人成长记录 - 可编辑版 JavaScript ===
+        
+        console.log('个人成长记录可编辑版开始加载...');
+        
+        // 数据存储键
+        const STORAGE_KEY = 'personalGrowthData_v2';
+        
+        // 默认数据
+        const defaultData = {
+            profile: {
+                avatar: '👤', // 可以是emoji或base64图片数据
+                avatarType: 'emoji', // 'emoji' 或 'image'
+                nickname: '成长旅行者',
+                birthday: '', // 新增：出生年月
+                city: '', // 新增：所在城市
+                signature: '记录生活，分享成长，探索世界的美好',
+                theme: 'blue',
+                mood: '😊 开心',
+                status: '在线',
+                memo: '暂无备忘录内容，点击编辑信息添加。',
+                createdAt: new Date().toISOString().split('T')[0],
+                updatedAt: new Date().toISOString().split('T')[0]
+            },
+            stats: {
+                visitedCities: 0,
+                photosCount: 0,
+                booksRead: 0,
+                foodPlaces: 0
+            },
+            journeys: [],
+            photos: [],
+            books: [],
+            hobbies: [],
+            foods: []
+        };
+        
+        // 当前数据
+        let appData = { ...defaultData };
+        
+        // 1. 初始化应用
+        function initApp() {
+            console.log('初始化应用...');
+            
+            // 加载数据
+            loadData();
+            
+            // 设置事件监听
+            setupEventListeners();
+            
+            // 更新页面显示
+            updatePageDisplay();
+            
+            // 确保加载指示器隐藏
+            document.getElementById('loading').classList.add('hide');
+            
+            // 确保首页显示
+            document.getElementById('home-page').classList.remove('hide');
+            document.getElementById('home-page').classList.add('show');
+            document.getElementById('nav-page').classList.add('hide');
+            
+            console.log('应用初始化完成！');
+        }
+        
+        // 2. 加载数据
+        function loadData() {
+            try {
+                const savedData = localStorage.getItem(STORAGE_KEY);
+                if (savedData) {
+                    // 尝试解析数据
+                    const parsedData = JSON.parse(savedData);
+                    
+                    // 验证数据结构
+                    if (parsedData && typeof parsedData === 'object') {
+                        // 合并数据，确保所有必要字段都存在
+                        appData = {
+                            profile: { ...defaultData.profile, ...(parsedData.profile || {}) },
+                            journeys: Array.isArray(parsedData.journeys) ? parsedData.journeys : defaultData.journeys,
+                            photos: Array.isArray(parsedData.photos) ? parsedData.photos : defaultData.photos,
+                            books: Array.isArray(parsedData.books) ? parsedData.books : defaultData.books,
+                            hobbies: Array.isArray(parsedData.hobbies) ? parsedData.hobbies : defaultData.hobbies,
+                            foods: Array.isArray(parsedData.foods) ? parsedData.foods : defaultData.foods,
+                            stats: { ...defaultData.stats, ...(parsedData.stats || {}) }
+                        };
+                        
+                        // 同步统计数据（修复数据不一致问题）
+                        appData.stats.photosCount = appData.photos.length;
+                        appData.stats.booksRead = appData.books.length;
+                        appData.stats.foodPlaces = appData.foods.length;
+                        
+                        console.log('数据加载成功，照片数量:', appData.photos.length, '统计照片:', appData.stats.photosCount);
+                    } else {
+                        console.warn('数据格式无效，使用默认数据');
+                        appData = { ...defaultData };
+                    }
+                } else {
+                    // 使用默认数据
+                    appData = { ...defaultData };
+                    saveData();
+                    console.log('使用默认数据');
+                }
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                
+                // 尝试备份数据
+                try {
+                    const backupKey = STORAGE_KEY + '_backup';
+                    const backupData = localStorage.getItem(backupKey);
+                    if (backupData) {
+                        appData = JSON.parse(backupData);
+                        console.log('从备份恢复数据成功');
+                        showNotification('数据已从备份恢复', 'warning');
+                    } else {
+                        appData = { ...defaultData };
+                        console.log('使用默认数据（无备份可用）');
+                        showNotification('数据加载失败，已使用默认数据', 'error');
+                    }
+                } catch (backupError) {
+                    console.error('备份恢复失败:', backupError);
+                    appData = { ...defaultData };
+                    showNotification('数据加载失败，已重置为默认数据', 'error');
+                }
+            }
+        }
+        
+        // 3. 保存数据
+        function saveData() {
+            try {
+                // 检查数据大小
+                const dataString = JSON.stringify(appData);
+                const dataSize = new Blob([dataString]).size;
+                const maxSize = 4.5 * 1024 * 1024; // 4.5MB，留出一些空间
+                
+                console.log('数据大小:', (dataSize / 1024).toFixed(2), 'KB');
+                
+                if (dataSize > maxSize) {
+                    console.warn(`数据大小 ${(dataSize / 1024 / 1024).toFixed(2)}MB 超过建议大小`);
+                    
+                    // 如果超过4.5MB，自动清理旧数据
+                    if (appData.photos.length > 10) {
+                        console.log('自动清理旧照片数据...');
+                        const photosToKeep = 10; // 保留最近10张照片
+                        if (appData.photos.length > photosToKeep) {
+                            const removedCount = appData.photos.length - photosToKeep;
+                            appData.photos = appData.photos.slice(-photosToKeep);
+                            console.log(`已自动删除 ${removedCount} 张旧照片`);
+                            showNotification(`存储空间不足，已自动删除 ${removedCount} 张旧照片`, 'warning');
+                        }
+                    }
+                    
+                    // 重新计算大小
+                    const newDataString = JSON.stringify(appData);
+                    const newDataSize = new Blob([newDataString]).size;
+                    
+                    if (newDataSize > maxSize) {
+                        // 如果还是太大，清理其他数据
+                        console.log('数据仍然过大，清理其他数据...');
+                        showNotification('数据量过大，请手动删除一些照片或数据', 'error');
+                        return false;
+                    }
+                }
+                
+                // 保存备份
+                try {
+                    localStorage.setItem(STORAGE_KEY + '_backup', dataString);
+                } catch (backupError) {
+                    console.warn('备份保存失败:', backupError);
+                }
+                
+                // 保存主数据
+                localStorage.setItem(STORAGE_KEY, dataString);
+                console.log('数据保存成功');
+                return true;
+            } catch (error) {
+                console.error('保存数据失败:', error);
+                
+                // 提供更详细的错误信息
+                if (error.name === 'QuotaExceededError') {
+                    // 尝试自动清理
+                    console.log('存储空间不足，尝试自动清理...');
+                    
+                    // 清理照片数据
+                    if (appData.photos.length > 5) {
+                        const photosToKeep = 5;
+                        const removedCount = appData.photos.length - photosToKeep;
+                        appData.photos = appData.photos.slice(-photosToKeep);
+                        console.log(`已自动删除 ${removedCount} 张照片`);
+                        
+                        // 尝试再次保存
+                        try {
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                            showNotification(`存储空间不足，已自动删除 ${removedCount} 张照片，请继续操作`, 'warning');
+                            return true;
+                        } catch (retryError) {
+                            console.error('重试保存失败:', retryError);
+                        }
+                    }
+                    
+                    showNotification('存储空间严重不足，请删除大量照片或清理浏览器缓存', 'error');
+                } else if (error.name === 'SyntaxError') {
+                    showNotification('数据格式错误，请刷新页面重试', 'error');
+                } else {
+                    showNotification('保存数据失败: ' + error.message, 'error');
+                }
+                
+                return false;
+            }
+        }
+        
+        // 4. 更新页面显示
+        function updatePageDisplay() {
+            // 更新头像显示
+            updateAvatarDisplay();
+            
+            // 更新个人信息显示
+            document.getElementById('user-name-display').textContent = appData.profile.nickname;
+            document.getElementById('user-signature-display').textContent = appData.profile.signature;
+            
+            // 更新导航栏详细信息
+            document.getElementById('user-birthday-display').textContent = appData.profile.birthday || '未设置';
+            document.getElementById('user-city-display').textContent = appData.profile.city || '未设置';
+            document.getElementById('user-mood-display').textContent = appData.profile.mood;
+            document.getElementById('user-status-display').textContent = appData.profile.status;
+            
+            // 更新统计
+            document.getElementById('stat-cities').textContent = appData.stats.visitedCities;
+            document.getElementById('stat-photos').textContent = appData.stats.photosCount;
+            document.getElementById('stat-books').textContent = appData.stats.booksRead;
+            document.getElementById('stat-food').textContent = appData.stats.foodPlaces;
+            
+            // 更新编辑表单
+            document.getElementById('avatar-select').value = appData.profile.avatarType === 'emoji' ? appData.profile.avatar : '👤';
+            document.getElementById('nickname-input').value = appData.profile.nickname;
+            document.getElementById('birthday-input').value = appData.profile.birthday || '';
+            document.getElementById('city-input').value = appData.profile.city || '';
+            document.getElementById('signature-input').value = appData.profile.signature;
+            document.getElementById('theme-select').value = appData.profile.theme;
+            document.getElementById('mood-select').value = appData.profile.mood;
+            document.getElementById('status-select').value = appData.profile.status;
+            document.getElementById('memo-input').value = appData.profile.memo;
+            
+            // 更新模态框显示
+            document.getElementById('modal-avatar-display').textContent = appData.profile.avatarType === 'emoji' ? appData.profile.avatar : '👤';
+            document.getElementById('modal-nickname-input').value = appData.profile.nickname;
+            document.getElementById('modal-signature-input').value = appData.profile.signature;
+            document.getElementById('modal-mood-select').value = appData.profile.mood;
+            document.getElementById('modal-status-select').value = appData.profile.status;
+            document.getElementById('modal-memo-input').value = appData.profile.memo;
+            
+            // 更新六个板块的查看内容
+            updateJourneysDisplay();
+            updatePhotosDisplay();
+            updateBooksDisplay();
+            updateHobbiesDisplay();
+            updateFoodsDisplay();
+        }
+        
+        // 5. 设置事件监听
+        function setupEventListeners() {
+            console.log('设置事件监听...');
+            
+            // 首页进入按钮
+            const enterBtn = document.getElementById('enter-btn');
+            if (enterBtn) {
+                enterBtn.addEventListener('click', function() {
+                    showPage('nav');
+                });
+            }
+            
+            // 返回首页按钮
+            const backHomeBtn = document.getElementById('back-home-btn');
+            if (backHomeBtn) {
+                backHomeBtn.addEventListener('click', function() {
+                    showPage('home');
+                });
+            }
+            
+            // 编辑个人信息按钮
+            const editProfileBtn = document.getElementById('edit-profile-btn');
+            if (editProfileBtn) {
+                editProfileBtn.addEventListener('click', function() {
+                    document.getElementById('profile-edit-section').classList.remove('hide');
+                    document.getElementById('profile-edit-section').classList.add('show-block');
+                });
+            }
+            
+            // 保存个人信息按钮
+            const saveProfileBtn = document.getElementById('save-profile-btn');
+            if (saveProfileBtn) {
+                saveProfileBtn.addEventListener('click', saveProfile);
+            }
+            
+            // 取消编辑按钮
+            const cancelProfileBtn = document.getElementById('cancel-profile-btn');
+            if (cancelProfileBtn) {
+                cancelProfileBtn.addEventListener('click', function() {
+                    document.getElementById('profile-edit-section').classList.add('hide');
+                    document.getElementById('profile-edit-section').classList.remove('show-block');
+                });
+            }
+            
+            // 导出数据按钮
+            const exportJsonBtn = document.getElementById('export-json-btn');
+            if (exportJsonBtn) {
+                exportJsonBtn.addEventListener('click', exportData);
+            }
+            
+            const exportPdfBtn = document.getElementById('export-pdf-btn');
+            if (exportPdfBtn) {
+                exportPdfBtn.addEventListener('click', exportToPDF);
+            }
+            
+            const exportTxtBtn = document.getElementById('export-txt-btn');
+            if (exportTxtBtn) {
+                exportTxtBtn.addEventListener('click', exportToTxt);
+            }
+            
+            // 导入数据输入
+            const importDataInput = document.getElementById('import-data-input');
+            if (importDataInput) {
+                importDataInput.addEventListener('change', importData);
+            }
+            
+            // 数据清理按钮
+            const cleanupPhotosBtn = document.getElementById('cleanup-photos-btn');
+            if (cleanupPhotosBtn) {
+                cleanupPhotosBtn.addEventListener('click', cleanupOldPhotos);
+            }
+            
+            const cleanupAllBtn = document.getElementById('cleanup-all-btn');
+            if (cleanupAllBtn) {
+                cleanupAllBtn.addEventListener('click', clearData);
+            }
+            
+            // 照片上传输入
+            const photoUploadInput = document.getElementById('photo-upload-input');
+            if (photoUploadInput) {
+                photoUploadInput.addEventListener('change', handlePhotoUpload);
+            }
+            
+            console.log('事件监听设置完成');
+        }
+        
+        // 6. 页面切换函数
+        function showPage(pageId) {
+            console.log('切换到页面:', pageId);
+            
+            // 显示加载指示器
+            document.getElementById('loading').classList.remove('hide');
+            
+            setTimeout(function() {
+                if (pageId === 'home') {
+                    document.getElementById('home-page').classList.remove('hide');
+                    document.getElementById('home-page').classList.add('show');
+                    document.getElementById('nav-page').classList.remove('show-block');
+                    document.getElementById('nav-page').classList.add('hide');
+                    document.title = '个人成长记录';
+                } else if (pageId === 'nav') {
+                    document.getElementById('home-page').classList.remove('show');
+                    document.getElementById('home-page').classList.add('hide');
+                    document.getElementById('nav-page').classList.remove('hide');
+                    document.getElementById('nav-page').classList.add('show-block');
+                    document.title = '个人成长记录 - 导航';
+                    
+                    // 更新页面数据
+                    updatePageDisplay();
+                }
+                
+                // 隐藏加载指示器
+                document.getElementById('loading').classList.add('hide');
+                console.log('页面切换完成');
+            }, 300);
+        }
+        
+
+        
+        // 7. 从模态框保存个人信息
+        function saveProfileFromModal() {
+            const nickname = document.getElementById('modal-nickname-input').value.trim();
+            const signature = document.getElementById('modal-signature-input').value.trim();
+            const mood = document.getElementById('modal-mood-select').value;
+            const status = document.getElementById('modal-status-select').value;
+            const memo = document.getElementById('modal-memo-input').value.trim();
+            
+            if (!nickname) {
+                showNotification('昵称不能为空', 'error');
+                return;
+            }
+            
+            appData.profile.nickname = nickname;
+            appData.profile.signature = signature;
+            appData.profile.mood = mood;
+            appData.profile.status = status;
+            appData.profile.memo = memo || '暂无备忘录内容';
+            appData.profile.updatedAt = new Date().toISOString().split('T')[0];
+            
+            if (saveData()) {
+                updatePageDisplay();
+                closeModal('profile-modal');
+                showNotification('个人信息更新成功', 'success');
+            }
+        }
+        
+        // 8. 添加/编辑旅程记录
+        function addJourney() {
+            const city = document.getElementById('journey-city-input').value.trim();
+            const date = document.getElementById('journey-date-input').value;
+            const story = document.getElementById('journey-story-input').value.trim();
+            const rating = document.getElementById('journey-rating-input').value;
+            
+            if (!city) {
+                showNotification('城市名称不能为空', 'error');
+                return;
+            }
+            
+            // 检查是否是编辑模式
+            if (window.editingJourneyIndex !== undefined) {
+                // 编辑现有记录
+                const index = window.editingJourneyIndex;
+                if (index >= 0 && index < appData.journeys.length) {
+                    appData.journeys[index].city = city;
+                    appData.journeys[index].date = date;
+                    appData.journeys[index].story = story;
+                    appData.journeys[index].rating = parseInt(rating);
+                    appData.journeys[index].updatedAt = new Date().toISOString();
+                }
+                
+                // 清除编辑模式
+                delete window.editingJourneyIndex;
+            } else {
+                // 添加新记录
+                const journey = {
+                    id: Date.now(),
+                    city: city,
+                    date: date,
+                    story: story,
+                    rating: parseInt(rating),
+                    createdAt: new Date().toISOString()
+                };
+                
+                appData.journeys.push(journey);
+                appData.stats.visitedCities = appData.journeys.length;
+            }
+            
+            if (saveData()) {
+                // 清空表单
+                document.getElementById('journey-city-input').value = '';
+                document.getElementById('journey-date-input').value = '';
+                document.getElementById('journey-story-input').value = '';
+                document.getElementById('journey-rating-input').value = '5';
+                
+                // 重置模态框标题
+                document.querySelector('#journey-modal .modal-title').textContent = '添加旅程记录';
+                
+                updatePageDisplay();
+                closeModal('journey-modal');
+                showNotification('旅程记录保存成功', 'success');
+            }
+        }
+        
+        // 9. 处理照片上传预览
+        let selectedFiles = []; // 存储已选择的文件
+        
+        function handlePhotoUpload(event) {
+            const files = Array.from(event.target.files);
+            const preview = document.getElementById('photo-preview');
+            
+            // 清空预览
+            preview.innerHTML = '';
+            
+            // 更新已选择的文件列表
+            selectedFiles = files;
+            
+            // 显示预览
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    const previewItem = document.createElement('div');
+                    previewItem.className = 'photo-preview-item';
+                    previewItem.dataset.index = i;
+                    
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.style.width = '100px';
+                    img.style.height = '100px';
+                    img.style.objectFit = 'cover';
+                    img.style.borderRadius = '8px';
+                    
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'preview-delete-btn';
+                    deleteBtn.innerHTML = '×';
+                    deleteBtn.title = '删除这张照片';
+                    deleteBtn.onclick = function() {
+                        removePreviewImage(i);
+                    };
+                    
+                    const fileName = document.createElement('div');
+                    fileName.className = 'preview-file-name';
+                    fileName.textContent = file.name.length > 15 ? file.name.substring(0, 12) + '...' : file.name;
+                    fileName.title = file.name;
+                    
+                    const fileSize = document.createElement('div');
+                    fileSize.className = 'preview-file-size';
+                    fileSize.textContent = formatFileSize(file.size);
+                    
+                    previewItem.appendChild(img);
+                    previewItem.appendChild(deleteBtn);
+                    previewItem.appendChild(fileName);
+                    previewItem.appendChild(fileSize);
+                    
+                    preview.appendChild(previewItem);
+                };
+                
+                reader.readAsDataURL(file);
+            }
+            
+            // 更新文件输入
+            updateFileInput();
+        }
+        
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // 删除预览图片
+        function removePreviewImage(index) {
+            if (index >= 0 && index < selectedFiles.length) {
+                // 从数组中删除文件
+                selectedFiles.splice(index, 1);
+                
+                // 重新渲染预览
+                const preview = document.getElementById('photo-preview');
+                preview.innerHTML = '';
+                
+                // 重新显示所有预览
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    const file = selectedFiles[i];
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(e) {
+                        const previewItem = document.createElement('div');
+                        previewItem.className = 'photo-preview-item';
+                        previewItem.dataset.index = i;
+                        
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.style.width = '100px';
+                        img.style.height = '100px';
+                        img.style.objectFit = 'cover';
+                        img.style.borderRadius = '8px';
+                        
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.className = 'preview-delete-btn';
+                        deleteBtn.innerHTML = '×';
+                        deleteBtn.title = '删除这张照片';
+                        deleteBtn.onclick = function() {
+                            removePreviewImage(i);
+                        };
+                        
+                        const fileName = document.createElement('div');
+                        fileName.className = 'preview-file-name';
+                        fileName.textContent = file.name.length > 15 ? file.name.substring(0, 12) + '...' : file.name;
+                        fileName.title = file.name;
+                        
+                        const fileSize = document.createElement('div');
+                        fileSize.className = 'preview-file-size';
+                        fileSize.textContent = formatFileSize(file.size);
+                        
+                        previewItem.appendChild(img);
+                        previewItem.appendChild(deleteBtn);
+                        previewItem.appendChild(fileName);
+                        previewItem.appendChild(fileSize);
+                        
+                        preview.appendChild(previewItem);
+                    };
+                    
+                    reader.readAsDataURL(file);
+                }
+                
+                // 更新文件输入
+                updateFileInput();
+                
+                // 显示提示
+                showNotification('已从上传列表中删除', 'info');
+            }
+        }
+        
+        // 更新文件输入
+        function updateFileInput() {
+            // 创建一个新的DataTransfer对象
+            const dataTransfer = new DataTransfer();
+            
+            // 添加所有剩余的文件
+            selectedFiles.forEach(file => {
+                dataTransfer.items.add(file);
+            });
+            
+            // 更新文件输入
+            const fileInput = document.getElementById('photo-upload-input');
+            fileInput.files = dataTransfer.files;
+            
+            // 显示统计信息
+            const totalSize = selectedFiles.reduce((sum, file) => sum + file.size, 0);
+            const preview = document.getElementById('photo-preview');
+            
+            // 添加统计信息
+            let statsElement = document.getElementById('preview-stats');
+            if (!statsElement) {
+                statsElement = document.createElement('div');
+                statsElement.id = 'preview-stats';
+                statsElement.className = 'preview-stats';
+                preview.parentNode.insertBefore(statsElement, preview.nextSibling);
+            }
+            
+            statsElement.innerHTML = `
+                <div>已选择 ${selectedFiles.length} 张照片，总大小: ${formatFileSize(totalSize)}</div>
+                ${totalSize > 10 * 1024 * 1024 ? '<div style="color: #ef4444; font-weight: bold;">⚠️ 总大小超过10MB，请删除一些照片</div>' : ''}
+            `;
+        }
+        
+        // 10. 压缩照片
+        function compressImage(dataUrl, maxWidth, maxHeight, quality) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    // 计算缩放比例
+                    if (width > height) {
+                        if (width > maxWidth) {
+                            height = Math.round(height * maxWidth / width);
+                            width = maxWidth;
+                        }
+                    } else {
+                        if (height > maxHeight) {
+                            width = Math.round(width * maxHeight / height);
+                            height = maxHeight;
+                        }
+                    }
+                    
+                    // 设置canvas尺寸
+                    canvas.width = width;
+                    canvas.height = height;
+                    
+                    // 绘制压缩后的图片
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    
+                    // 转换为压缩的dataUrl
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                    resolve(compressedDataUrl);
+                };
+                
+                img.onerror = reject;
+                img.src = dataUrl;
+            });
+        }
+        
+        // 11. 上传照片
+        function uploadPhotos() {
+            if (selectedFiles.length === 0) {
+                showNotification('请选择要上传的照片', 'error');
+                return;
+            }
+            
+            // 检查总文件大小
+            let totalSize = 0;
+            for (let i = 0; i < selectedFiles.length; i++) {
+                totalSize += selectedFiles[i].size;
+            }
+            
+            if (totalSize > 10 * 1024 * 1024) { // 10MB限制
+                showNotification('总文件大小超过10MB，请删除一些照片再上传', 'error');
+                return;
+            }
+            
+            // 显示上传进度
+            document.getElementById('loading').classList.remove('hide');
+            showNotification('正在压缩和上传照片...', 'info');
+            
+            let uploadedCount = 0;
+            let failedCount = 0;
+            const totalFiles = selectedFiles.length;
+            
+            // 处理每张照片
+            for (let i = 0; i < totalFiles; i++) {
+                const file = selectedFiles[i];
+                const reader = new FileReader();
+                
+                reader.onload = async function(e) {
+                    try {
+                        // 压缩照片（最大宽度800px，质量0.7）
+                        const compressedDataUrl = await compressImage(e.target.result, 800, 800, 0.7);
+                        
+                        const photo = {
+                            id: Date.now() + i,
+                            dataUrl: compressedDataUrl,
+                            name: file.name.replace(/\.[^/.]+$/, "") + '.jpg', // 统一为jpg格式
+                            size: compressedDataUrl.length,
+                            type: 'image/jpeg',
+                            uploadedAt: new Date().toISOString(),
+                            originalSize: file.size,
+                            compressedSize: compressedDataUrl.length
+                        };
+                        
+                        appData.photos.push(photo);
+                        uploadedCount++;
+                        
+                        console.log(`照片压缩: ${file.name} ${(file.size / 1024).toFixed(1)}KB -> ${(compressedDataUrl.length / 1024).toFixed(1)}KB`);
+                        
+                        // 更新进度
+                        if (uploadedCount + failedCount === totalFiles) {
+                            finishUpload();
+                        }
+                    } catch (error) {
+                        console.error('照片压缩失败:', error, file.name);
+                        failedCount++;
+                        
+                        if (uploadedCount + failedCount === totalFiles) {
+                            finishUpload();
+                        }
+                    }
+                };
+                
+                reader.onerror = function() {
+                    console.error('文件读取失败:', file.name);
+                    failedCount++;
+                    
+                    if (uploadedCount + failedCount === totalFiles) {
+                        finishUpload();
+                    }
+                };
+                
+                reader.readAsDataURL(file);
+            }
+            
+            // 完成上传的处理函数
+            function finishUpload() {
+                document.getElementById('loading').classList.add('hide');
+                
+                if (uploadedCount > 0) {
+                    // 同步统计数据
+                    appData.stats.photosCount = appData.photos.length;
+                    
+                    if (saveData()) {
+                        // 清空已选择的文件和预览
+                        selectedFiles = [];
+                        document.getElementById('photo-upload-input').value = '';
+                        document.getElementById('photo-preview').innerHTML = '';
+                        
+                        // 移除统计信息
+                        const statsElement = document.getElementById('preview-stats');
+                        if (statsElement) {
+                            statsElement.remove();
+                        }
+                        
+                        updatePageDisplay();
+                        closeModal('gallery-modal');
+                        
+                        let message = `成功上传 ${uploadedCount} 张照片`;
+                        if (failedCount > 0) {
+                            message += `，${failedCount} 张失败`;
+                            showNotification(message, 'warning');
+                        } else {
+                            showNotification(message, 'success');
+                        }
+                    }
+                } else {
+                    showNotification('所有照片上传失败，请重试', 'error');
+                }
+            }
+        }
+        
+        // 11. 添加读书笔记
+        function addBookNote() {
+            const name = document.getElementById('book-name-input').value.trim();
+            const author = document.getElementById('book-author-input').value.trim();
+            const date = document.getElementById('book-date-input').value;
+            const note = document.getElementById('book-note-input').value.trim();
+            const rating = document.getElementById('book-rating-input').value;
+            
+            if (!name) {
+                showNotification('书籍名称不能为空', 'error');
+                return;
+            }
+            
+            // 检查是否是编辑模式
+            if (window.editingBookIndex !== undefined) {
+                // 编辑现有记录
+                const index = window.editingBookIndex;
+                if (index >= 0 && index < appData.books.length) {
+                    appData.books[index].name = name;
+                    appData.books[index].author = author;
+                    appData.books[index].date = date;
+                    appData.books[index].note = note;
+                    appData.books[index].rating = parseInt(rating);
+                    appData.books[index].updatedAt = new Date().toISOString();
+                }
+                
+                // 清除编辑模式
+                delete window.editingBookIndex;
+            } else {
+                // 添加新记录
+                const book = {
+                    id: Date.now(),
+                    name: name,
+                    author: author,
+                    date: date,
+                    note: note,
+                    rating: parseInt(rating),
+                    createdAt: new Date().toISOString()
+                };
+                
+                appData.books.push(book);
+                appData.stats.booksRead = appData.books.length;
+            }
+            
+            if (saveData()) {
+                // 清空表单
+                document.getElementById('book-name-input').value = '';
+                document.getElementById('book-author-input').value = '';
+                document.getElementById('book-date-input').value = '';
+                document.getElementById('book-note-input').value = '';
+                document.getElementById('book-rating-input').value = '5';
+                
+                // 重置模态框标题
+                document.querySelector('#reading-modal .modal-title').textContent = '添加读书笔记';
+                
+                updatePageDisplay();
+                closeModal('reading-modal');
+                showNotification('读书笔记保存成功', 'success');
+            }
+        }
+        
+        // 12. 添加兴趣爱好作品
+        function addHobbyWork() {
+            const name = document.getElementById('work-name-input').value.trim();
+            const type = document.getElementById('work-type-input').value;
+            const description = document.getElementById('work-description-input').value.trim();
+            const date = document.getElementById('work-date-input').value;
+            
+            if (!name) {
+                showNotification('作品名称不能为空', 'error');
+                return;
+            }
+            
+            // 检查是否是编辑模式
+            if (window.editingHobbyIndex !== undefined) {
+                // 编辑现有记录
+                const index = window.editingHobbyIndex;
+                if (index >= 0 && index < appData.hobbies.length) {
+                    appData.hobbies[index].name = name;
+                    appData.hobbies[index].type = type;
+                    appData.hobbies[index].description = description;
+                    appData.hobbies[index].date = date;
+                    appData.hobbies[index].updatedAt = new Date().toISOString();
+                }
+                
+                // 清除编辑模式
+                delete window.editingHobbyIndex;
+            } else {
+                // 添加新记录
+                const work = {
+                    id: Date.now(),
+                    name: name,
+                    type: type,
+                    description: description,
+                    date: date,
+                    createdAt: new Date().toISOString()
+                };
+                
+                appData.hobbies.push(work);
+            }
+            
+            if (saveData()) {
+                // 清空表单
+                document.getElementById('work-name-input').value = '';
+                document.getElementById('work-type-input').value = 'photography';
+                document.getElementById('work-description-input').value = '';
+                document.getElementById('work-date-input').value = '';
+                
+                // 重置模态框标题
+                document.querySelector('#hobbies-modal .modal-title').textContent = '添加兴趣爱好作品';
+                
+                closeModal('hobbies-modal');
+                showNotification('作品保存成功', 'success');
+            }
+        }
+        
+        // 13. 添加美食打卡
+        function addFoodRecord() {
+            const name = document.getElementById('food-name-input').value.trim();
+            const location = document.getElementById('food-location-input').value.trim();
+            const date = document.getElementById('food-date-input').value;
+            const review = document.getElementById('food-review-input').value.trim();
+            const rating = document.getElementById('food-rating-input').value;
+            
+            if (!name) {
+                showNotification('美食名称不能为空', 'error');
+                return;
+            }
+            
+            // 检查是否是编辑模式
+            if (window.editingFoodIndex !== undefined) {
+                // 编辑现有记录
+                const index = window.editingFoodIndex;
+                if (index >= 0 && index < appData.foods.length) {
+                    appData.foods[index].name = name;
+                    appData.foods[index].location = location;
+                    appData.foods[index].date = date;
+                    appData.foods[index].review = review;
+                    appData.foods[index].rating = parseInt(rating);
+                    appData.foods[index].updatedAt = new Date().toISOString();
+                }
+                
+                // 清除编辑模式
+                delete window.editingFoodIndex;
+            } else {
+                // 添加新记录
+                const food = {
+                    id: Date.now(),
+                    name: name,
+                    location: location,
+                    date: date,
+                    review: review,
+                    rating: parseInt(rating),
+                    createdAt: new Date().toISOString()
+                };
+                
+                appData.foods.push(food);
+                appData.stats.foodPlaces = appData.foods.length;
+            }
+            
+            if (saveData()) {
+                // 清空表单
+                document.getElementById('food-name-input').value = '';
+                document.getElementById('food-location-input').value = '';
+                document.getElementById('food-date-input').value = '';
+                document.getElementById('food-review-input').value = '';
+                document.getElementById('food-rating-input').value = '5';
+                
+                // 重置模态框标题
+                document.querySelector('#food-modal .modal-title').textContent = '添加美食打卡';
+                
+                updatePageDisplay();
+                closeModal('food-modal');
+                showNotification('美食打卡保存成功', 'success');
+            }
+        }
+        
+        // 14. 导出为JSON
+        function exportData() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            
+            const url = URL.createObjectURL(dataBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `个人成长记录_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification('JSON数据导出成功', 'success');
+        }
+        
+        // 15. 导出为PDF
+        function exportToPDF() {
+            try {
+                // 创建HTML内容
+                const htmlContent = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>个人成长记录</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; margin: 40px; }
+                            h1 { color: #333; border-bottom: 2px solid #3b82f6; padding-bottom: 10px; text-align: center; }
+                            h2 { color: #555; margin-top: 30px; }
+                            .section { margin-bottom: 30px; }
+                            .info-item { margin: 8px 0; }
+                            .journey-item { margin: 15px 0; padding-left: 20px; border-left: 3px solid #10b981; }
+                            .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 20px 0; }
+                            .stat-card { background: #f9fafb; padding: 15px; border-radius: 8px; text-align: center; }
+                            .print-date { text-align: right; color: #666; font-size: 0.9rem; margin-bottom: 20px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="print-date">导出时间: ${new Date().toLocaleString('zh-CN')}</div>
+                        <h1>个人成长记录</h1>
+                        <div class="section">
+                            <h2>个人信息</h2>
+                            <div class="info-item"><strong>昵称:</strong> ${appData.profile.nickname}</div>
+                            <div class="info-item"><strong>出生年月:</strong> ${appData.profile.birthday || '未设置'}</div>
+                            <div class="info-item"><strong>所在城市:</strong> ${appData.profile.city || '未设置'}</div>
+                            <div class="info-item"><strong>签名:</strong> ${appData.profile.signature}</div>
+                            <div class="info-item"><strong>心情:</strong> ${appData.profile.mood}</div>
+                            <div class="info-item"><strong>状态:</strong> ${appData.profile.status}</div>
+                            <div class="info-item"><strong>备忘录:</strong> ${appData.profile.memo}</div>
+                            <div class="info-item"><strong>创建时间:</strong> ${appData.profile.createdAt}</div>
+                            <div class="info-item"><strong>最后更新:</strong> ${appData.profile.updatedAt}</div>
+                        </div>
+                        
+                        <div class="section">
+                            <h2>统计信息</h2>
+                            <div class="stats-grid">
+                                <div class="stat-card">
+                                    <strong>已打卡城市</strong><br>
+                                    ${appData.stats.visitedCities}个
+                                </div>
+                                <div class="stat-card">
+                                    <strong>照片数量</strong><br>
+                                    ${appData.stats.photosCount}张
+                                </div>
+                                <div class="stat-card">
+                                    <strong>读书笔记</strong><br>
+                                    ${appData.stats.booksRead}本
+                                </div>
+                                <div class="stat-card">
+                                    <strong>美食打卡</strong><br>
+                                    ${appData.stats.foodPlaces}个
+                                </div>
+                            </div>
+                        </div>
+                `;
+                
+                // 添加旅程记录
+                let journeyContent = '';
+                if (appData.journeys.length > 0) {
+                    journeyContent += '<div class="section"><h2>旅程记录</h2>';
+                    appData.journeys.slice(-10).reverse().forEach((journey, index) => {
+                        const stars = '★'.repeat(journey.rating) + '☆'.repeat(5 - journey.rating);
+                        journeyContent += `
+                            <div class="journey-item">
+                                <h3>${index + 1}. ${journey.city}</h3>
+                                <div><strong>日期:</strong> ${journey.date || '未设置'}</div>
+                                <div><strong>评分:</strong> ${stars}</div>
+                                <div><strong>故事:</strong> ${journey.story || '暂无故事'}</div>
+                            </div>
+                        `;
+                    });
+                    journeyContent += '</div>';
+                }
+                
+                // 添加读书笔记
+                let booksContent = '';
+                if (appData.books.length > 0) {
+                    booksContent += '<div class="section"><h2>读书笔记</h2>';
+                    appData.books.slice(-5).reverse().forEach((book, index) => {
+                        booksContent += `
+                            <div class="journey-item">
+                                <h3>${index + 1}. ${book.name}</h3>
+                                <div><strong>作者:</strong> ${book.author || '未知'}</div>
+                                <div><strong>阅读时间:</strong> ${book.date || '未设置'}</div>
+                                <div><strong>笔记:</strong> ${book.note || '暂无笔记'}</div>
+                            </div>
+                        `;
+                    });
+                    booksContent += '</div>';
+                }
+                
+                // 添加美食打卡
+                let foodsContent = '';
+                if (appData.foods.length > 0) {
+                    foodsContent += '<div class="section"><h2>美食打卡</h2>';
+                    appData.foods.slice(-5).reverse().forEach((food, index) => {
+                        const stars = '★'.repeat(food.rating) + '☆'.repeat(5 - food.rating);
+                        foodsContent += `
+                            <div class="journey-item">
+                                <h3>${index + 1}. ${food.name}</h3>
+                                <div><strong>地点:</strong> ${food.location || '未知'}</div>
+                                <div><strong>品尝时间:</strong> ${food.date || '未设置'}</div>
+                                <div><strong>评分:</strong> ${stars}</div>
+                                <div><strong>评价:</strong> ${food.review || '暂无评价'}</div>
+                            </div>
+                        `;
+                    });
+                    foodsContent += '</div>';
+                }
+                
+                const fullHtml = htmlContent + journeyContent + booksContent + foodsContent + '</body></html>';
+                
+                // 使用浏览器打印功能生成PDF
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(fullHtml);
+                printWindow.document.close();
+                
+                // 延迟打印以确保内容加载完成
+                setTimeout(() => {
+                    printWindow.print();
+                    printWindow.close();
+                    showNotification('PDF导出成功，请使用浏览器打印功能保存为PDF', 'success');
+                }, 500);
+                
+            } catch (error) {
+                console.error('PDF导出失败:', error);
+                showNotification('PDF导出失败，请重试', 'error');
+            }
+        }
+        
+        // 16. 导出为记事本
+        function exportToTxt() {
+            try {
+                // 创建纯文本内容
+                let content = '个人成长记录\n';
+                content += '='.repeat(30) + '\n\n';
+                
+                // 个人信息
+                content += '个人信息\n';
+                content += '-'.repeat(20) + '\n';
+                content += `昵称: ${appData.profile.nickname}\n`;
+                content += `出生年月: ${appData.profile.birthday || '未设置'}\n`;
+                content += `所在城市: ${appData.profile.city || '未设置'}\n`;
+                content += `签名: ${appData.profile.signature}\n`;
+                content += `心情: ${appData.profile.mood}\n`;
+                content += `状态: ${appData.profile.status}\n`;
+                content += `备忘录: ${appData.profile.memo}\n`;
+                content += `创建时间: ${appData.profile.createdAt}\n`;
+                content += `最后更新: ${appData.profile.updatedAt}\n\n`;
+                
+                // 统计信息
+                content += '统计信息\n';
+                content += '-'.repeat(20) + '\n';
+                content += `已打卡城市: ${appData.stats.visitedCities}个\n`;
+                content += `照片数量: ${appData.stats.photosCount}张\n`;
+                content += `读书笔记: ${appData.stats.booksRead}本\n`;
+                content += `美食打卡: ${appData.stats.foodPlaces}个\n\n`;
+                
+                // 旅程记录
+                if (appData.journeys.length > 0) {
+                    content += '旅程记录\n';
+                    content += '-'.repeat(20) + '\n';
+                    appData.journeys.slice(-10).reverse().forEach((journey, index) => {
+                        const stars = '★'.repeat(journey.rating) + '☆'.repeat(5 - journey.rating);
+                        content += `${index + 1}. ${journey.city}\n`;
+                        content += `   日期: ${journey.date || '未设置'}\n`;
+                        content += `   评分: ${stars}\n`;
+                        content += `   故事: ${journey.story || '暂无故事'}\n\n`;
+                    });
+                }
+                
+                // 读书笔记
+                if (appData.books.length > 0) {
+                    content += '读书笔记\n';
+                    content += '-'.repeat(20) + '\n';
+                    appData.books.slice(-5).reverse().forEach((book, index) => {
+                        content += `${index + 1}. ${book.name}\n`;
+                        content += `   作者: ${book.author || '未知'}\n`;
+                        content += `   阅读时间: ${book.date || '未设置'}\n`;
+                        content += `   笔记: ${book.note || '暂无笔记'}\n\n`;
+                    });
+                }
+                
+                // 美食打卡
+                if (appData.foods.length > 0) {
+                    content += '美食打卡\n';
+                    content += '-'.repeat(20) + '\n';
+                    appData.foods.slice(-5).reverse().forEach((food, index) => {
+                        const stars = '★'.repeat(food.rating) + '☆'.repeat(5 - food.rating);
+                        content += `${index + 1}. ${food.name}\n`;
+                        content += `   地点: ${food.location || '未知'}\n`;
+                        content += `   品尝时间: ${food.date || '未设置'}\n`;
+                        content += `   评分: ${stars}\n`;
+                        content += `   评价: ${food.review || '暂无评价'}\n\n`;
+                    });
+                }
+                
+                // 添加导出时间
+                content += '\n' + '='.repeat(30) + '\n';
+                content += `导出时间: ${new Date().toLocaleString('zh-CN')}\n`;
+                
+                // 创建Word文档（使用纯文本格式）
+                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `个人成长记录_${new Date().toISOString().split('T')[0]}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showNotification('记事本文件导出成功', 'success');
+            } catch (error) {
+                console.error('Word导出失败:', error);
+                showNotification('记事本导出失败，请重试', 'error');
+            }
+        }
+        
+        // 17. 导入数据
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    
+                    // 验证数据格式
+                    if (importedData.profile && importedData.stats) {
+                        appData = importedData;
+                        if (saveData()) {
+                            updatePageDisplay();
+                            showNotification('数据导入成功', 'success');
+                        }
+                    } else {
+                        showNotification('数据格式不正确', 'error');
+                    }
+                } catch (error) {
+                    console.error('导入数据失败:', error);
+                    showNotification('导入数据失败', 'error');
+                }
+                
+                // 清空文件输入
+                event.target.value = '';
+            };
+            
+            reader.readAsText(file);
+        }
+        
+        // 18. 清除数据
+        function cleanupOldPhotos() {
+            if (appData.photos.length <= 10) {
+                showNotification('照片数量不足10张，无需清理', 'info');
+                return;
+            }
+            
+            if (confirm(`确定要清理旧照片吗？将保留最近10张，删除 ${appData.photos.length - 10} 张旧照片。此操作不可撤销！`)) {
+                const removedCount = appData.photos.length - 10;
+                appData.photos = appData.photos.slice(-10); // 保留最近10张
+                
+                // 同步统计数据
+                appData.stats.photosCount = appData.photos.length;
+                
+                if (saveData()) {
+                    updatePageDisplay();
+                    showNotification(`已清理 ${removedCount} 张旧照片，保留最近10张`, 'success');
+                }
+            }
+        }
+        
+        function clearData() {
+            if (confirm('确定要清除所有数据吗？此操作不可撤销！')) {
+                localStorage.removeItem(STORAGE_KEY);
+                appData = { ...defaultData };
+                updatePageDisplay();
+                showNotification('所有数据已清除', 'success');
+            }
+        }
+        
+        // 17. 更新旅程记录显示
+        function updateJourneysDisplay() {
+            const container = document.getElementById('journeys-container');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            if (appData.journeys.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无旅程记录，点击"编辑"按钮添加</div>';
+                return;
+            }
+            
+            // 显示最近5条记录
+            const recentJourneys = appData.journeys.slice(-5).reverse();
+            
+            recentJourneys.forEach((journey, index) => {
+                const journeyCard = document.createElement('div');
+                journeyCard.className = 'journey-card clickable-card';
+                journeyCard.dataset.index = appData.journeys.length - 1 - index;
+                journeyCard.onclick = function(event) {
+                    // 如果点击的是按钮，不触发卡片点击事件
+                    if (event.target.tagName === 'BUTTON') return;
+                    const index = parseInt(this.dataset.index);
+                    editJourney(index);
+                };
+                
+                const stars = '★'.repeat(journey.rating) + '☆'.repeat(5 - journey.rating);
+                
+                journeyCard.innerHTML = `
+                    <div class="journey-city">${journey.city}</div>
+                    <div class="journey-date">${journey.date || '未设置日期'}</div>
+                    <div class="journey-story">${journey.story || '暂无故事'}</div>
+                    <div class="journey-rating">${stars}</div>
+                    <div class="card-actions">
+                        <button class="btn-edit-small" onclick="editJourney(${appData.journeys.length - 1 - index})">编辑</button>
+                        <button class="btn-delete-small" onclick="deleteJourney(${appData.journeys.length - 1 - index})">删除</button>
+                    </div>
+                `;
+                
+                container.appendChild(journeyCard);
+            });
+        }
+        
+        // 18. 更新照片显示
+        function updatePhotosDisplay() {
+            const container = document.getElementById('photos-container');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            if (appData.photos.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无照片，点击"编辑"按钮上传</div>';
+                return;
+            }
+            
+            // 显示所有照片
+            const allPhotos = appData.photos.slice().reverse();
+            
+            allPhotos.forEach((photo, index) => {
+                const photoCard = document.createElement('div');
+                photoCard.className = 'photo-card clickable-card';
+                photoCard.dataset.index = appData.photos.length - 1 - index;
+                photoCard.draggable = true;
+                photoCard.onclick = function(event) {
+                    // 如果点击的是按钮，不触发卡片点击事件
+                    if (event.target.tagName === 'BUTTON') return;
+                    const index = parseInt(this.dataset.index);
+                    editPhoto(index);
+                };
+                
+                photoCard.innerHTML = `
+                    <img src="${photo.dataUrl}" alt="${photo.name}" class="photo-thumbnail">
+                    <div class="photo-name">${photo.name}</div>
+                    <div class="card-actions">
+                        <button class="btn-edit-small" onclick="editPhoto(${appData.photos.length - 1 - index})">编辑</button>
+                        <button class="btn-delete-small" onclick="deletePhoto(${appData.photos.length - 1 - index})">删除</button>
+                    </div>
+                `;
+                
+                // 添加拖动事件
+                photoCard.addEventListener('dragstart', handleDragStart);
+                photoCard.addEventListener('dragover', handleDragOver);
+                photoCard.addEventListener('drop', handleDrop);
+                photoCard.addEventListener('dragend', handleDragEnd);
+                
+                container.appendChild(photoCard);
+            });
+        }
+        
+        // 19. 更新读书笔记显示
+        function updateBooksDisplay() {
+            const container = document.getElementById('books-container');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            if (appData.books.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无读书笔记，点击"编辑"按钮添加</div>';
+                return;
+            }
+            
+            // 显示最近4条记录
+            const recentBooks = appData.books.slice(-4).reverse();
+            
+            recentBooks.forEach((book, index) => {
+                const bookCard = document.createElement('div');
+                bookCard.className = 'book-card clickable-card';
+                bookCard.dataset.index = appData.books.length - 1 - index;
+                bookCard.onclick = function(event) {
+                    // 如果点击的是按钮，不触发卡片点击事件
+                    if (event.target.tagName === 'BUTTON') return;
+                    const index = parseInt(this.dataset.index);
+                    editBook(index);
+                };
+                
+                const stars = '★'.repeat(book.rating) + '☆'.repeat(5 - book.rating);
+                
+                bookCard.innerHTML = `
+                    <div class="book-title">${book.name}</div>
+                    <div class="book-author">作者：${book.author || '未知'}</div>
+                    <div class="book-date">阅读时间：${book.date || '未设置'}</div>
+                    <div class="book-rating">${stars}</div>
+                    <div class="book-note">${book.note ? (book.note.length > 50 ? book.note.substring(0, 50) + '...' : book.note) : '暂无笔记'}</div>
+                    <div class="card-actions">
+                        <button class="btn-edit-small" onclick="editBook(${appData.books.length - 1 - index})">编辑</button>
+                        <button class="btn-delete-small" onclick="deleteBook(${appData.books.length - 1 - index})">删除</button>
+                    </div>
+                `;
+                
+                container.appendChild(bookCard);
+            });
+        }
+        
+        // 20. 更新兴趣爱好显示
+        function updateHobbiesDisplay() {
+            const container = document.getElementById('hobbies-container');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            if (appData.hobbies.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无兴趣爱好作品，点击"编辑"按钮添加</div>';
+                return;
+            }
+            
+            // 显示最近4条记录
+            const recentHobbies = appData.hobbies.slice(-4).reverse();
+            
+            recentHobbies.forEach((hobby, index) => {
+                const hobbyCard = document.createElement('div');
+                hobbyCard.className = 'hobby-card clickable-card';
+                hobbyCard.dataset.index = appData.hobbies.length - 1 - index;
+                hobbyCard.onclick = function(event) {
+                    // 如果点击的是按钮，不触发卡片点击事件
+                    if (event.target.tagName === 'BUTTON') return;
+                    const index = parseInt(this.dataset.index);
+                    editHobby(index);
+                };
+                
+                const typeMap = {
+                    'photography': '📷 摄影',
+                    'painting': '🎨 绘画',
+                    'writing': '📝 写作',
+                    'music': '🎵 音乐',
+                    'programming': '💻 编程',
+                    'other': '✨ 其他'
+                };
+                
+                hobbyCard.innerHTML = `
+                    <div class="hobby-name">${hobby.name}</div>
+                    <div class="hobby-type">${typeMap[hobby.type] || '其他'}</div>
+                    <div class="hobby-date">完成时间：${hobby.date || '未设置'}</div>
+                    <div class="hobby-description">${hobby.description ? (hobby.description.length > 60 ? hobby.description.substring(0, 60) + '...' : hobby.description) : '暂无描述'}</div>
+                    <div class="card-actions">
+                        <button class="btn-edit-small" onclick="editHobby(${appData.hobbies.length - 1 - index})">编辑</button>
+                        <button class="btn-delete-small" onclick="deleteHobby(${appData.hobbies.length - 1 - index})">删除</button>
+                    </div>
+                `;
+                
+                container.appendChild(hobbyCard);
+            });
+        }
+        
+        // 21. 更新美食打卡显示
+        function updateFoodsDisplay() {
+            const container = document.getElementById('foods-container');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            if (appData.foods.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无美食打卡，点击"编辑"按钮添加</div>';
+                return;
+            }
+            
+            // 显示最近4条记录
+            const recentFoods = appData.foods.slice(-4).reverse();
+            
+            recentFoods.forEach((food, index) => {
+                const foodCard = document.createElement('div');
+                foodCard.className = 'food-card clickable-card';
+                foodCard.dataset.index = appData.foods.length - 1 - index;
+                foodCard.onclick = function(event) {
+                    // 如果点击的是按钮，不触发卡片点击事件
+                    if (event.target.tagName === 'BUTTON') return;
+                    const index = parseInt(this.dataset.index);
+                    editFood(index);
+                };
+                
+                const stars = '★'.repeat(food.rating) + '☆'.repeat(5 - food.rating);
+                
+                foodCard.innerHTML = `
+                    <div class="food-name">${food.name}</div>
+                    <div class="food-location">地点：${food.location || '未知'}</div>
+                    <div class="food-date">品尝时间：${food.date || '未设置'}</div>
+                    <div class="food-rating">${stars}</div>
+                    <div class="food-review">${food.review ? (food.review.length > 60 ? food.review.substring(0, 60) + '...' : food.review) : '暂无评价'}</div>
+                    <div class="card-actions">
+                        <button class="btn-edit-small" onclick="editFood(${appData.foods.length - 1 - index})">编辑</button>
+                        <button class="btn-delete-small" onclick="deleteFood(${appData.foods.length - 1 - index})">删除</button>
+                    </div>
+                `;
+                
+                container.appendChild(foodCard);
+            });
+        }
+        
+        // 22. 编辑旅程记录
+        function editJourney(index) {
+            if (index < 0 || index >= appData.journeys.length) return;
+            
+            const journey = appData.journeys[index];
+            
+            // 填充表单
+            document.getElementById('journey-city-input').value = journey.city || '';
+            document.getElementById('journey-date-input').value = journey.date || '';
+            document.getElementById('journey-story-input').value = journey.story || '';
+            document.getElementById('journey-rating-input').value = journey.rating || 3;
+            
+            // 设置编辑模式
+            window.editingJourneyIndex = index;
+            
+            // 打开模态框
+            openModal('journey-modal');
+            
+            // 修改模态框标题
+            document.querySelector('#journey-modal .modal-title').textContent = '编辑旅程记录';
+        }
+        
+        // 23. 删除旅程记录
+        function deleteJourney(index) {
+            if (index < 0 || index >= appData.journeys.length) return;
+            
+            if (confirm('确定要删除这条旅程记录吗？此操作不可撤销！')) {
+                appData.journeys.splice(index, 1);
+                
+                // 更新统计
+                appData.stats.visitedCities = appData.journeys.length;
+                
+                if (saveData()) {
+                    updatePageDisplay();
+                    showNotification('旅程记录删除成功', 'success');
+                }
+            }
+        }
+        
+        // 24. 编辑读书笔记
+        function editBook(index) {
+            if (index < 0 || index >= appData.books.length) return;
+            
+            const book = appData.books[index];
+            
+            // 填充表单
+            document.getElementById('book-name-input').value = book.name || '';
+            document.getElementById('book-author-input').value = book.author || '';
+            document.getElementById('book-date-input').value = book.date || '';
+            document.getElementById('book-rating-input').value = book.rating || 3;
+            document.getElementById('book-note-input').value = book.note || '';
+            
+            // 设置编辑模式
+            window.editingBookIndex = index;
+            
+            // 打开模态框
+            openModal('reading-modal');
+            
+            // 修改模态框标题
+            document.querySelector('#reading-modal .modal-title').textContent = '编辑读书笔记';
+        }
+        
+        // 25. 删除读书笔记
+        function deleteBook(index) {
+            if (index < 0 || index >= appData.books.length) return;
+            
+            if (confirm('确定要删除这条读书笔记吗？此操作不可撤销！')) {
+                appData.books.splice(index, 1);
+                
+                // 更新统计
+                appData.stats.booksRead = appData.books.length;
+                
+                if (saveData()) {
+                    updatePageDisplay();
+                    showNotification('读书笔记删除成功', 'success');
+                }
+            }
+        }
+        
+        // 26. 编辑美食打卡
+        function editFood(index) {
+            if (index < 0 || index >= appData.foods.length) return;
+            
+            const food = appData.foods[index];
+            
+            // 填充表单
+            document.getElementById('food-name-input').value = food.name || '';
+            document.getElementById('food-location-input').value = food.location || '';
+            document.getElementById('food-date-input').value = food.date || '';
+            document.getElementById('food-rating-input').value = food.rating || 3;
+            document.getElementById('food-review-input').value = food.review || '';
+            
+            // 设置编辑模式
+            window.editingFoodIndex = index;
+            
+            // 打开模态框
+            openModal('food-modal');
+            
+            // 修改模态框标题
+            document.querySelector('#food-modal .modal-title').textContent = '编辑美食打卡';
+        }
+        
+        // 27. 删除美食打卡
+        function deleteFood(index) {
+            if (index < 0 || index >= appData.foods.length) return;
+            
+            if (confirm('确定要删除这条美食打卡吗？此操作不可撤销！')) {
+                appData.foods.splice(index, 1);
+                
+                // 更新统计
+                appData.stats.foodPlaces = appData.foods.length;
+                
+                if (saveData()) {
+                    updatePageDisplay();
+                    showNotification('美食打卡删除成功', 'success');
+                }
+            }
+        }
+        
+        // 28. 编辑兴趣爱好作品
+        function editHobby(index) {
+            if (index < 0 || index >= appData.hobbies.length) return;
+            
+            const hobby = appData.hobbies[index];
+            
+            // 填充表单
+            document.getElementById('work-name-input').value = hobby.name || '';
+            document.getElementById('work-type-input').value = hobby.type || 'photography';
+            document.getElementById('work-description-input').value = hobby.description || '';
+            document.getElementById('work-date-input').value = hobby.date || '';
+            
+            // 设置编辑模式
+            window.editingHobbyIndex = index;
+            
+            // 打开模态框
+            openModal('hobbies-modal');
+            
+            // 修改模态框标题
+            document.querySelector('#hobbies-modal .modal-title').textContent = '编辑兴趣爱好作品';
+        }
+        
+        // 29. 删除兴趣爱好作品
+        function deleteHobby(index) {
+            if (index < 0 || index >= appData.hobbies.length) return;
+            
+            if (confirm('确定要删除这个兴趣爱好作品吗？此操作不可撤销！')) {
+                appData.hobbies.splice(index, 1);
+                
+                if (saveData()) {
+                    updatePageDisplay();
+                    showNotification('兴趣爱好作品删除成功', 'success');
+                }
+            }
+        }
+        
+        // 30. 编辑照片
+        function editPhoto(index) {
+            if (index < 0 || index >= appData.photos.length) return;
+            
+            const photo = appData.photos[index];
+            
+            // 创建编辑模态框
+            const modalId = 'photo-edit-modal';
+            let modal = document.getElementById(modalId);
+            
+            if (!modal) {
+                // 创建模态框
+                modal = document.createElement('div');
+                modal.id = modalId;
+                modal.className = 'modal';
+                modal.innerHTML = `
+                    <div class="modal-content" style="max-width: 500px;">
+                        <div class="modal-header">
+                            <h3 class="modal-title">编辑照片信息</h3>
+                            <button class="modal-close" onclick="closeModal('${modalId}')">×</button>
+                        </div>
+                        <div class="edit-form">
+                            <div class="form-group">
+                                <label class="form-label">照片名称</label>
+                                <input type="text" id="photo-name-edit-input" class="form-input" placeholder="输入照片名称">
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn-save" id="photo-save-btn">保存</button>
+                                <button class="btn-cancel" onclick="closeModal('${modalId}')">取消</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                
+                // 为保存按钮添加事件监听器
+                document.getElementById('photo-save-btn').addEventListener('click', function() {
+                    const currentIndex = parseInt(this.dataset.photoIndex || '0');
+                    savePhotoEdit(currentIndex);
+                });
+            }
+            
+            // 设置当前编辑的照片索引
+            const saveBtn = document.getElementById('photo-save-btn');
+            if (saveBtn) {
+                saveBtn.dataset.photoIndex = index;
+            }
+            
+            // 填充表单
+            document.getElementById('photo-name-edit-input').value = photo.name || '';
+            
+            // 打开模态框
+            openModal(modalId);
+        }
+        
+        // 31. 保存照片编辑
+        function savePhotoEdit(index) {
+            if (index < 0 || index >= appData.photos.length) return;
+            
+            const newName = document.getElementById('photo-name-edit-input').value.trim();
+            
+            if (!newName) {
+                showNotification('照片名称不能为空', 'error');
+                return;
+            }
+            
+            appData.photos[index].name = newName;
+            appData.photos[index].updatedAt = new Date().toISOString();
+            
+            if (saveData()) {
+                updatePageDisplay();
+                closeModal('photo-edit-modal');
+                showNotification('照片信息更新成功', 'success');
+            }
+        }
+        
+        // 32. 删除照片
+        function deletePhoto(index) {
+            if (index < 0 || index >= appData.photos.length) return;
+            
+            if (confirm('确定要删除这张照片吗？此操作不可撤销！')) {
+                appData.photos.splice(index, 1);
+                
+                // 同步统计数据
+                appData.stats.photosCount = appData.photos.length;
+                
+                if (saveData()) {
+                    updatePageDisplay();
+                    showNotification('照片删除成功', 'success');
+                }
+            }
+        }
+        
+        // 33. 拖动排序相关变量和函数
+        let dragSrcEl = null;
+        let dragStartIndex = -1;
+        
+        function handleDragStart(e) {
+            dragSrcEl = this;
+            dragStartIndex = parseInt(this.dataset.index);
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+            
+            // 添加拖动样式
+            this.style.opacity = '0.4';
+        }
+        
+        function handleDragOver(e) {
+            if (e.preventDefault) {
+                e.preventDefault();
+            }
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+        
+        function handleDrop(e) {
+            if (e.stopPropagation) {
+                e.stopPropagation();
+            }
+            
+            if (dragSrcEl !== this) {
+                const dragEndIndex = parseInt(this.dataset.index);
+                
+                // 交换数组中的元素
+                const temp = appData.photos[dragStartIndex];
+                appData.photos[dragStartIndex] = appData.photos[dragEndIndex];
+                appData.photos[dragEndIndex] = temp;
+                
+                // 保存数据
+                if (saveData()) {
+                    // 重新渲染照片
+                    updatePhotosDisplay();
+                    showNotification('照片顺序已更新', 'success');
+                }
+            }
+            
+            return false;
+        }
+        
+        function handleDragEnd(e) {
+            // 移除拖动样式
+            if (dragSrcEl) {
+                dragSrcEl.style.opacity = '';
+            }
+            
+            // 重置变量
+            dragSrcEl = null;
+            dragStartIndex = -1;
+        }
+        
+        // 24. 更新个人信息详情显示
+        function updateProfileDetails() {
+            // 更新基本信息
+            document.getElementById('detail-nickname').textContent = appData.profile.nickname;
+            document.getElementById('detail-signature').textContent = appData.profile.signature;
+            
+            // 主题映射
+            const themeMap = {
+                'blue': '蓝色',
+                'green': '绿色',
+                'purple': '紫色',
+                'orange': '橙色'
+            };
+            document.getElementById('detail-theme').textContent = themeMap[appData.profile.theme] || appData.profile.theme;
+            
+            // 更新心情和状态
+            document.getElementById('detail-mood').textContent = appData.profile.mood;
+            document.getElementById('detail-status').textContent = appData.profile.status;
+            
+            // 更新备忘录
+            document.getElementById('detail-memo').textContent = appData.profile.memo;
+            
+            // 更新时间信息
+            document.getElementById('detail-created').textContent = appData.profile.createdAt;
+            document.getElementById('detail-updated').textContent = appData.profile.updatedAt;
+        }
+        
+        // 23. 显示/隐藏中国地图
+        function showChinaMap() {
+            const mapContainer = document.getElementById('china-map-container');
+            const journeysContainer = document.getElementById('journeys-container');
+            
+            if (mapContainer.classList.contains('hide')) {
+                // 显示地图，隐藏列表
+                mapContainer.classList.remove('hide');
+                journeysContainer.classList.add('hide');
+                renderChinaMap();
+            } else {
+                // 显示列表，隐藏地图
+                mapContainer.classList.add('hide');
+                journeysContainer.classList.remove('hide');
+            }
+        }
+        
+        // 24. 渲染中国地图（使用ECharts）
+        function renderChinaMap() {
+            const mapContainer = document.getElementById('text-china-map');
+            if (!mapContainer) return;
+            
+            // 清空容器
+            mapContainer.innerHTML = '';
+            
+            // 获取已打卡的城市列表
+            const visitedCities = appData.journeys.map(journey => journey.city.toLowerCase());
+            
+            // 中国省份列表
+            const provinces = [
+                '北京', '天津', '河北', '山西', '内蒙古',
+                '辽宁', '吉林', '黑龙江',
+                '上海', '江苏', '浙江', '安徽', '福建', '江西', '山东',
+                '河南', '湖北', '湖南', '广东', '广西', '海南',
+                '重庆', '四川', '贵州', '云南', '西藏',
+                '陕西', '甘肃', '青海', '宁夏', '新疆',
+                '台湾', '香港', '澳门'
+            ];
+            
+            // 创建省份元素
+            provinces.forEach(province => {
+                const isVisited = visitedCities.some(city => 
+                    city.includes(province.toLowerCase()) || 
+                    province.toLowerCase().includes(city)
+                );
+                
+                const provinceElement = document.createElement('div');
+                provinceElement.className = `province-item ${isVisited ? 'visited' : 'not-visited'}`;
+                provinceElement.textContent = province;
+                provinceElement.title = `${province} - ${isVisited ? '已打卡' : '未打卡'}`;
+                
+                // 添加点击事件
+                provinceElement.addEventListener('click', function() {
+                    if (isVisited) {
+                        // 显示该省份的打卡详情
+                        const provinceJourneys = appData.journeys.filter(journey => 
+                            journey.city.toLowerCase().includes(province.toLowerCase()) ||
+                            province.toLowerCase().includes(journey.city.toLowerCase())
+                        );
+                        
+                        if (provinceJourneys.length > 0) {
+                            // 创建详情模态框
+                            const modalId = 'province-details-modal';
+                            let modal = document.getElementById(modalId);
+                            
+                            if (!modal) {
+                                // 创建模态框
+                                modal = document.createElement('div');
+                                modal.id = modalId;
+                                modal.className = 'modal';
+                                modal.innerHTML = `
+                                    <div class="modal-content" style="max-width: 600px;">
+                                        <div class="modal-header">
+                                            <h3 class="modal-title">${province}打卡记录</h3>
+                                            <button class="modal-close" onclick="closeModal('${modalId}')">×</button>
+                                        </div>
+                                        <div class="modal-body" id="${modalId}-content" style="max-height: 400px; overflow-y: auto;">
+                                            <!-- 内容将通过JavaScript动态生成 -->
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button class="btn-cancel" onclick="closeModal('${modalId}')">关闭</button>
+                                        </div>
+                                    </div>
+                                `;
+                                document.body.appendChild(modal);
+                            }
+                            
+                            // 更新模态框内容
+                            const content = document.getElementById(`${modalId}-content`);
+                            content.innerHTML = '';
+                            
+                            provinceJourneys.forEach((journey, index) => {
+                                const journeyIndex = appData.journeys.findIndex(j => j.id === journey.id);
+                                const stars = '★'.repeat(journey.rating) + '☆'.repeat(5 - journey.rating);
+                                
+                                const journeyCard = document.createElement('div');
+                                journeyCard.className = 'journey-card clickable-card';
+                                journeyCard.style.marginBottom = '15px';
+                                journeyCard.onclick = function() {
+                                    editJourney(journeyIndex);
+                                    closeModal(modalId);
+                                };
+                                
+                                journeyCard.innerHTML = `
+                                    <div class="journey-city">${journey.city}</div>
+                                    <div class="journey-date">${journey.date || '未设置日期'}</div>
+                                    <div class="journey-story">${journey.story || '暂无故事'}</div>
+                                    <div class="journey-rating">${stars}</div>
+                                    <div class="card-actions">
+                                        <button class="btn-edit-small" onclick="event.stopPropagation(); editJourney(${journeyIndex})">编辑</button>
+                                        <button class="btn-delete-small" onclick="event.stopPropagation(); deleteJourney(${journeyIndex})">删除</button>
+                                    </div>
+                                `;
+                                
+                                content.appendChild(journeyCard);
+                            });
+                            
+                            // 打开模态框
+                            openModal(modalId);
+                        }
+                    } else {
+                        showNotification(`您还没有打卡${province}，点击"添加旅程"记录您的旅行`, 'info');
+                    }
+                });
+                
+                mapContainer.appendChild(provinceElement);
+            });
+        }
+        
+        // 24. 显示/隐藏照片
+        function togglePhotosDisplay() {
+            const container = document.getElementById('photos-container');
+            if (container.classList.contains('hide')) {
+                container.classList.remove('hide');
+                updatePhotosDisplay();
+            } else {
+                container.classList.add('hide');
+            }
+        }
+        
+        // 25. 显示/隐藏读书笔记
+        function toggleBooksDisplay() {
+            const container = document.getElementById('books-container');
+            if (container.classList.contains('hide')) {
+                container.classList.remove('hide');
+                updateBooksDisplay();
+            } else {
+                container.classList.add('hide');
+            }
+        }
+        
+        // 26. 显示/隐藏兴趣爱好
+        function toggleHobbiesDisplay() {
+            const container = document.getElementById('hobbies-container');
+            if (container.classList.contains('hide')) {
+                container.classList.remove('hide');
+                updateHobbiesDisplay();
+            } else {
+                container.classList.add('hide');
+            }
+        }
+        
+        // 27. 显示/隐藏美食打卡
+        function toggleFoodsDisplay() {
+            const container = document.getElementById('foods-container');
+            if (container.classList.contains('hide')) {
+                container.classList.remove('hide');
+                updateFoodsDisplay();
+            } else {
+                container.classList.add('hide');
+            }
+        }
+        
+        // 28. 显示/隐藏个人信息详情
+        function toggleProfileDisplay() {
+            const container = document.getElementById('profile-details-container');
+            if (container.classList.contains('hide')) {
+                container.classList.remove('hide');
+                updateProfileDetails();
+            } else {
+                container.classList.add('hide');
+            }
+        }
+        
+        // 29. 打开头像上传
+        function openAvatarUpload() {
+            document.getElementById('avatar-upload-input').click();
+        }
+        
+        // 30. 处理头像上传
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // 检查文件类型
+            if (!file.type.startsWith('image/')) {
+                showNotification('请选择图片文件', 'error');
+                return;
+            }
+            
+            // 检查文件大小（限制为2MB）
+            if (file.size > 2 * 1024 * 1024) {
+                showNotification('图片大小不能超过2MB', 'error');
+                return;
+            }
+            
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                // 保存头像数据
+                appData.profile.avatar = e.target.result;
+                appData.profile.avatarType = 'image';
+                
+                if (saveData()) {
+                    // 更新头像显示
+                    updateAvatarDisplay();
+                    showNotification('头像上传成功', 'success');
+                }
+            };
+            
+            reader.onerror = function() {
+                showNotification('读取图片失败', 'error');
+            };
+            
+            reader.readAsDataURL(file);
+            
+            // 清空文件输入，以便再次选择同一文件
+            event.target.value = '';
+        }
+        
+        // 31. 更新头像显示
+        function updateAvatarDisplay() {
+            const avatarDisplay = document.getElementById('avatar-display');
+            
+            if (appData.profile.avatarType === 'image') {
+                // 显示图片头像
+                avatarDisplay.innerHTML = `<img src="${appData.profile.avatar}" alt="用户头像">`;
+            } else {
+                // 显示emoji头像
+                avatarDisplay.textContent = appData.profile.avatar;
+                avatarDisplay.innerHTML = ''; // 清除可能的img元素
+                avatarDisplay.textContent = appData.profile.avatar;
+            }
+            
+            // 同时更新编辑表单中的头像选择
+            document.getElementById('avatar-select').value = appData.profile.avatarType === 'emoji' ? appData.profile.avatar : '👤';
+        }
+        
+        // 32. 修改保存个人信息函数，支持头像类型
+        function saveProfile() {
+            const avatar = document.getElementById('avatar-select').value;
+            const nickname = document.getElementById('nickname-input').value.trim();
+            const birthday = document.getElementById('birthday-input').value;
+            const city = document.getElementById('city-input').value.trim();
+            const signature = document.getElementById('signature-input').value.trim();
+            const theme = document.getElementById('theme-select').value;
+            const mood = document.getElementById('mood-select').value;
+            const status = document.getElementById('status-select').value;
+            const memo = document.getElementById('memo-input').value.trim();
+            
+            if (!nickname) {
+                showNotification('昵称不能为空', 'error');
+                return;
+            }
+            
+            // 更新数据（如果是emoji头像）
+            if (appData.profile.avatarType === 'emoji') {
+                appData.profile.avatar = avatar;
+            }
+            appData.profile.nickname = nickname;
+            appData.profile.birthday = birthday;
+            appData.profile.city = city;
+            appData.profile.signature = signature;
+            appData.profile.theme = theme;
+            appData.profile.mood = mood;
+            appData.profile.status = status;
+            appData.profile.memo = memo || '暂无备忘录内容';
+            appData.profile.updatedAt = new Date().toISOString().split('T')[0];
+            
+            // 保存数据
+            if (saveData()) {
+                // 更新页面显示
+                updatePageDisplay();
+                
+                // 隐藏编辑区域
+                document.getElementById('profile-edit-section').classList.add('hide');
+                document.getElementById('profile-edit-section').classList.remove('show-block');
+                
+                showNotification('个人信息保存成功', 'success');
+            }
+        }
+        
+        // 32. 打开模态框
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.add('show');
+            }
+        }
+        
+        // 33. 关闭模态框
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('show');
+                
+                // 如果是相册模态框，清空预览
+                if (modalId === 'gallery-modal') {
+                    selectedFiles = [];
+                    document.getElementById('photo-upload-input').value = '';
+                    document.getElementById('photo-preview').innerHTML = '';
+                    
+                    const statsElement = document.getElementById('preview-stats');
+                    if (statsElement) {
+                        statsElement.remove();
+                    }
+                }
+            }
+        }
+        
+        // 34. 显示通知
+        function showNotification(message, type = 'success', duration = 3000) {
+            const notification = document.getElementById('notification');
+            const icon = notification.querySelector('.notification-icon');
+            const title = notification.querySelector('.notification-title');
+            const msg = notification.querySelector('.notification-message');
+            
+            // 设置内容和样式
+            title.textContent = type === 'success' ? '操作成功' : 
+                               type === 'error' ? '操作失败' : 
+                               type === 'info' ? '提示信息' : '通知';
+            msg.innerHTML = message; // 使用innerHTML支持HTML内容
+            
+            notification.className = 'notification';
+            notification.classList.add(type);
+            
+            // 显示通知
+            notification.classList.add('show');
+            
+            // 指定时间后自动隐藏
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, duration);
+        }
+        
+        // 35. 页面加载完成后初始化
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+        
+        // 36. 全局错误处理
+        window.addEventListener('error', function(event) {
+            console.error('发生错误:', event.error);
+            document.getElementById('loading').classList.add('hide');
+        });
+        
+        // 37. 控制台欢迎信息
+        console.log('================================');
+        console.log('个人成长记录 - 可编辑版');
+        console.log('版本: 2.0.0');
+        console.log('功能: 全功能可编辑 + 本地数据存储');
+        console.log('提示: 按F12查看控制台信息');
+        console.log('================================');
+        
+    </script>
+</body>
+</html>
